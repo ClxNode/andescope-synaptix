@@ -1,32 +1,31 @@
 {
   "validation": {
     "split": "train ≤ 15 jun 2024 · val 16–30 jun 2024",
-    "score": 0.3537,
+    "score": 0.3487,
     "rmse": {
-      "RH": 9.06350040435791,
-      "T": 0.9868000149726868,
-      "U": 1.6764999628067017,
-      "V": 1.6050000190734863
+      "RH": 9.0953,
+      "T": 0.9901,
+      "U": 1.7073,
+      "V": 1.6104
     },
     "clim_rmse": {
-      "RH": 17.176599502563477,
-      "T": 2.009700059890747,
-      "U": 2.260699987411499,
-      "V": 1.9455000162124634
+      "RH": 17.1766,
+      "T": 2.0097,
+      "U": 2.2607,
+      "V": 1.9455
     },
-    "members": 1
+    "members": 1,
+    "nota": "score de la mejor época de una red (seed 0) en validación"
   },
-  "n_params": 1343412,
-  "ensemble_members": 5,
+  "n_params": 1338804,
+  "ensemble_members": 3,
   "config": {
     "lags": [
-      -3,
       -2,
       -1,
       0,
       1,
-      2,
-      3
+      2
     ],
     "enc_w": 64,
     "base": 48,
@@ -55,5 +54,21 @@
     "climatologia": 0.0,
     "starter_cnn": 0.3377,
     "starter_cnn_leaderboard_kickoff": "≈0.40 (referencia del kickoff, no medido por nosotros)"
-  }
+  },
+  "submissions": [
+    {
+      "archivo": "submission_1_andescope_l5_ens3.csv",
+      "modelo": "AndesUNet lags t-2..t+2, ensamble 3",
+      "val": 0.3487,
+      "public_lb": 0.47229,
+      "en_producto": true
+    },
+    {
+      "archivo": "submission_2_andescope_l7_ens5.csv",
+      "modelo": "AndesUNet lags t-3..t+3, ensamble 5",
+      "val": 0.3537,
+      "public_lb": 0.46846,
+      "en_producto": false
+    }
+  ]
 }

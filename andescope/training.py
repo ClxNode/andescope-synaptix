@@ -10,7 +10,7 @@ import torch.nn.functional as F
 from .core import Norm, build_model, doy_of, hour_of, predict_members, score
 
 DEFAULT_CFG = dict(lags=[-2, -1, 0], enc_w=64, base=48, emb=8,
-                   use_doy=False, epochs=30, bs=32, lr=2e-3, wd=1e-4, loss="mse", var_w=[1, 1, 1, 1])
+                   use_doy=False, epochs=30, bs=32, lr=2e-3, wd=1e-4, loss="mse", var_w=[1, 1, 1, 1], noise=0.0)
 
 
 def set_seed(seed):
@@ -20,7 +20,7 @@ def set_seed(seed):
 
 
 def train_one(cfg, st, W, Y, t, norm: Norm, seed=0, device="cuda",
-              W_val=None, Y_val=None, t_val=None, clim_rmse_val=None, log=print):
+              W_val=None, Y_val=None, t_val=None, clim_rmse_val=None, log=print, keep_best=True):
     """
     Entrena un miembro. Si se da validación, guarda el mejor estado por score;
     si no, devuelve el estado de la última época (entrenamiento final sobre toda la data).
@@ -49,7 +49,10 @@ def train_one(cfg, st, W, Y, t, norm: Norm, seed=0, device="cuda",
             b = perm[s:s + cfg["bs"]]
             h = H[b]
             y = (Yt[b] - clim[h]) / asd
-            p = model(Wn[b], h.float(), D[b])
+            xb = Wn[b]
+            if cfg.get("noise", 0) > 0:      # aumento: ruido gaussiano en el GFS normalizado
+                xb = xb + cfg["noise"] * torch.randn_like(xb)
+            p = model(xb, h.float(), D[b])
             mse_v = ((p - y) ** 2).mean(dim=(0, 1, 2))
             loss = (vw * mse_v).sum() / vw.sum() if cfg["loss"] == "mse" else (vw * (mse_v + 1e-8).sqrt()).sum() / vw.sum()
             opt.zero_grad(set_to_none=True)
@@ -65,7 +68,7 @@ def train_one(cfg, st, W, Y, t, norm: Norm, seed=0, device="cuda",
                 best, best_state = sc, {k: v.detach().clone() for k, v in model.state_dict().items()}
             msg += f" · val {sc:.4f} {pv}"
         log(msg + f" · {time.time() - t0:.1f}s")
-    if best_state is None:
+    if best_state is None or not keep_best:
         best_state = {k: v.detach().clone() for k, v in model.state_dict().items()}
     else:
         model.load_state_dict(best_state)
