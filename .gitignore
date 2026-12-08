@@ -27,3 +27,4 @@ kaggle.json
 node_modules/
 app/frontend/dist/
 !reports/*.csv
+!models/*.npz
