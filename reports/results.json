@@ -1,12 +1,12 @@
 {
   "validation": {
     "split": "train ≤ 15 jun 2024 · val 16–30 jun 2024",
-    "score": 0.3487,
+    "score": 0.3537,
     "rmse": {
-      "RH": 9.09529972076416,
-      "T": 0.9901000261306763,
-      "U": 1.7072999477386475,
-      "V": 1.6103999614715576
+      "RH": 9.06350040435791,
+      "T": 0.9868000149726868,
+      "U": 1.6764999628067017,
+      "V": 1.6050000190734863
     },
     "clim_rmse": {
       "RH": 17.176599502563477,
@@ -16,15 +16,17 @@
     },
     "members": 1
   },
-  "n_params": 1338804,
-  "ensemble_members": 3,
+  "n_params": 1343412,
+  "ensemble_members": 5,
   "config": {
     "lags": [
+      -3,
       -2,
       -1,
       0,
       1,
-      2
+      2,
+      3
     ],
     "enc_w": 64,
     "base": 48,
@@ -42,7 +44,7 @@
       1
     ]
   },
-  "test_inference_seconds": 1.24,
+  "test_inference_seconds": 2.0,
   "device": "cuda",
   "leaderboard": {
     "public": 0.47229,
