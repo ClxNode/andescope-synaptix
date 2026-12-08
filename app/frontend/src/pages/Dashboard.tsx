@@ -16,7 +16,7 @@ export default function Dashboard() {
   const alerts = useAsync(() => api.alerts(0, 2, runId), [runId])
   const h = fc.hours[k]
   const maxWind = Math.max(...fc.hours.map(x => x.model_wind_max))
-  const frostHours = fc.hours.filter(x => x.frost_fraction > 0).length
+  const frostHours = fc.hours.filter(x => x.agri_frost_fraction > 0).length
   const scale = { min: Math.floor(fc.period_T_min), max: Math.ceil(fc.period_T_max) }
 
   return (
@@ -33,7 +33,7 @@ export default function Dashboard() {
         <Stat label="T mínima del periodo" value={fmtT(fc.period_T_min)} tone="cold" hint="en el área de 3 km" />
         <Stat label="T máxima del periodo" value={fmtT(fc.period_T_max)} tone="warm" hint="en el área de 3 km" />
         <Stat label="Área bajo 0 °C" value={alerts.data ? `${alerts.data.area_below_threshold_pct.toFixed(0)} %` : '…'} tone="alert" hint="algún momento del periodo" />
-        <Stat label="Horas con helada" value={`${frostHours} / ${fc.n_hours}`} hint="horas con alguna celda < 0 °C" />
+        <Stat label={`Mínima bajo ${(fc.agri_max_elev_m / 1000).toFixed(0)} 000 m`} value={fmtT(fc.agri_T_min)} tone={fc.agri_T_min < 0 ? 'alert' : 'cold'} hint={`zonas agrícolas · ${frostHours} h con helada`} />
         <Stat label="Viento máx. (modelo)" value={`${maxWind.toFixed(1)} m/s`} hint="a 10 m en el dominio" />
       </div>
 
@@ -78,6 +78,7 @@ export default function Dashboard() {
           series={[
             { name: 'Mínima ANDESCOPE (3 km)', color: '#38bdf8', values: fc.hours.map(x => x.model_T_min) },
             { name: 'Mínima GFS (27 km)', color: '#a78bfa', values: fc.hours.map(x => x.gfs_T_min_dominio), dashed: true },
+            { name: 'Mínima ANDESCOPE < 4 000 m', color: '#34d399', values: fc.hours.map(x => x.agri_T_min) },
             { name: 'Media ANDESCOPE', color: '#fbbf24', values: fc.hours.map(x => x.model_T_mean) },
           ]} />
       </Card>

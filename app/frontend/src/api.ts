@@ -36,6 +36,7 @@ export interface HourSummary {
   model_T_min: number; model_T_max: number; model_T_mean: number
   gfs_T_min_dominio: number; gfs_T_max_dominio: number
   model_RH_mean: number; model_wind_max: number; frost_fraction: number
+  agri_T_min: number; agri_frost_fraction: number
 }
 
 export interface GridInfo {
@@ -49,6 +50,7 @@ export interface Forecast {
   fetched_at_utc: string; inference_seconds: number
   n_hours: number; first_utc: string; last_utc: string
   period_T_min: number; period_T_max: number
+  agri_max_elev_m: number; agri_T_min: number
   hours: HourSummary[]; grid: GridInfo
   provenance: Record<string, string>
 }

@@ -6,7 +6,8 @@ export interface Series { name: string; color: string; values: number[]; dashed?
 export default function LineChart({ labels, series, unit, height = 220, refLine }: { labels: string[]; series: Series[]; unit: string; height?: number; refLine?: { y: number; label: string } }) {
   const [hi, setHi] = useState<number | null>(null)
   const W = 760, H = height, L = 44, R = 12, T = 12, B = 28
-  const all = series.flatMap(s => s.values).concat(refLine ? [refLine.y] : [])
+  const all = series.flatMap(s => s.values).filter(Number.isFinite).concat(refLine ? [refLine.y] : [])
+  if (!labels.length || series.every(s => !s.values.length)) return null
   let lo = Math.min(...all), up = Math.max(...all)
   if (up - lo < 1) { lo -= 0.5; up += 0.5 }
   const pad = (up - lo) * 0.08

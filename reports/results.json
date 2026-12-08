@@ -43,5 +43,15 @@
     ]
   },
   "test_inference_seconds": 1.24,
-  "device": "cuda"
+  "device": "cuda",
+  "leaderboard": {
+    "public": 0.47229,
+    "submission": "submission_1_andescope_l5_ens3.csv",
+    "date": "2026-12-08"
+  },
+  "baselines": {
+    "climatologia": 0.0,
+    "starter_cnn": 0.3377,
+    "starter_cnn_leaderboard_kickoff": "≈0.40 (referencia del kickoff, no medido por nosotros)"
+  }
 }

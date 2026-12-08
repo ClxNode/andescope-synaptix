@@ -21,3 +21,6 @@ body { background: #070d1a; -webkit-font-smoothing: antialiased; }
 .leaflet-control-attribution { background: rgba(7,13,26,.7) !important; color: #64748b !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
 .leaflet-bar a { background: #0d1628 !important; color: #e2e8f0 !important; border-color: rgba(255,255,255,.1) !important; }
+
+/* Relieve sombreado oscurecido para que destaquen las capas de datos */
+.basemap-relief { filter: invert(1) hue-rotate(180deg) brightness(0.55) contrast(1.1) saturate(0.4); }

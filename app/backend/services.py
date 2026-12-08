@@ -29,6 +29,7 @@ MODELS = ROOT / "models"
 REPORTS = ROOT / "reports"
 CACHE = APP / "gfs_cache.npz"
 CACHE_MAX_AGE_H = 3.0
+AGRI_MAX_ELEV_M = 4000.0   # límite aproximado de la agricultura altoandina (referencia, configurable)
 
 # Lugares de referencia dentro del dominio WRF (coordenadas aproximadas de centros poblados / hitos).
 LOCATIONS = [
@@ -46,6 +47,24 @@ LOCATIONS = [
     {"id": "pastoruri", "name": "Nevado Pastoruri", "lat": -9.920, "lon": -77.180, "type": "montaña"},
     {"id": "huascaran", "name": "Huascarán (cumbre)", "lat": -9.122, "lon": -77.604, "type": "montaña"},
 ]
+
+
+def fix_hour00(Y: np.ndarray, times: np.ndarray):
+    """
+    Corrección SOLO del producto (no de la submission): la data WRF oficial tiene una discontinuidad
+    sistemática a las 00 UTC (p. ej. en Huaraz la T media es 7.0 °C a 00 UTC frente a 13.3 °C a 23 UTC
+    y 12.1 °C a 01 UTC en el train), que el modelo aprende. Para no generar alertas espurias a las
+    19:00 de Lima, la hora 00 UTC se reemplaza por el promedio de las horas vecinas cuando existen.
+    """
+    from datetime import datetime as _dt
+    ts = [_dt.strptime(t, "%Y%m%d%H") for t in times]
+    Y = Y.copy()
+    n = 0
+    for k, t in enumerate(ts):
+        if t.hour == 0 and 0 < k < len(ts) - 1 and (ts[k + 1] - ts[k - 1]).total_seconds() == 7200:
+            Y[k] = 0.5 * (Y[k - 1] + Y[k + 1])
+            n += 1
+    return Y, n
 
 
 def lima(t_utc: str) -> str:
@@ -136,6 +155,8 @@ class AndescopeService:
         t0 = time.time()
         Y = self.predictor.predict(X, times)
         assert Y.shape[1:] == (70, 35, 4), Y.shape
+        Y, n_fix = fix_hour00(Y, np.asarray(times).astype(str))
+        params = {**params, "correccion_00utc_horas": n_fix}
         return Run(source, X, Y, np.asarray(times).astype(str),
                    datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                    round(time.time() - t0, 3), params)
@@ -179,6 +200,7 @@ class AndescopeService:
     def summary(self, run: Run):
         Tm = run.Y[..., 1] - 273.15
         Tg = run.X[..., 1] - 273.15
+        agri = self.static["dem"] < AGRI_MAX_ELEV_M          # zonas habitadas/agrícolas
         hours = []
         for k, t in enumerate(run.times):
             hours.append({
@@ -190,12 +212,15 @@ class AndescopeService:
                 "model_RH_mean": round(float(run.Y[k, ..., 0].mean()), 1),
                 "model_wind_max": round(float(np.hypot(run.Y[k, ..., 2], run.Y[k, ..., 3]).max()), 2),
                 "frost_fraction": round(float((Tm[k] < 0).mean()), 4),
+                "agri_T_min": round(float(Tm[k][agri].min()), 2),
+                "agri_frost_fraction": round(float((Tm[k][agri] < 0).mean()), 4),
             })
         return {
             "run_id": self.run_id(run), "source": run.source, "params": run.params,
             "fetched_at_utc": run.fetched_at, "inference_seconds": run.infer_seconds,
             "n_hours": len(run.times), "first_utc": run.times[0], "last_utc": run.times[-1],
             "period_T_min": round(float(Tm.min()), 2), "period_T_max": round(float(Tm.max()), 2),
+            "agri_max_elev_m": AGRI_MAX_ELEV_M, "agri_T_min": round(float(Tm[:, agri].min()), 2),
             "hours": hours,
         }
 

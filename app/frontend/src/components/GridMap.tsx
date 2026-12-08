@@ -60,9 +60,13 @@ export default function GridMap({ field, locations, selected, onPick, domain, sh
   return (
     <div className="relative h-full w-full overflow-hidden rounded-xl border border-white/10" style={{ height }}>
       <MapContainer bounds={fit} className="h-full w-full" zoomSnap={0.25} scrollWheelZoom attributionControl>
+        <TileLayer className="basemap-relief" maxNativeZoom={13}
+          url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}"
+          attribution="Relieve &copy; Esri"
+        />
         <TileLayer
-          url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-          attribution='&copy; OpenStreetMap &copy; CARTO'
+          url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
+          attribution="Lugares &copy; Esri" zIndex={650}
         />
         {url && bounds && <ImageOverlay url={url} bounds={bounds} opacity={opacity} className="pixelated" />}
         {domain && <Rectangle bounds={domain} pathOptions={{ color: '#7dd3fc', weight: 1.5, dashArray: '6 4', fill: false }} />}
