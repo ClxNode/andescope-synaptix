@@ -13,7 +13,8 @@ sola celda un valle a 2 500 m y un nevado de 6 000 m.
 > El modelo del producto es **exactamente el mismo** que generó nuestra submission de Kaggle: `models/andescope.pt`.
 
 - **Video pitch:** [pegar link]
-- **Integrantes:** [Nombre 1], [Nombre 2], [Nombre 3], [Nombre 4]
+- **Integrantes:**
+- Juan Vidal Berrocal Ccapcha
 - **Reporte del producto:** [`REPORTE_PRODUCTO.md`](REPORTE_PRODUCTO.md) · **Resultados del modelo:** [`reports/results.md`](reports/results.md)
 
 ---
