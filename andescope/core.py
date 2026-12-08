@@ -225,7 +225,9 @@ def predict_members(models, norm: Norm, W: np.ndarray, t, device, bs=128) -> np.
             m.eval()
             acc = acc + m(x, hh.float(), dd)
         out.append((clim[hh] + acc / len(models) * asd).cpu().numpy())
-    return np.concatenate(out)
+    Y = np.concatenate(out)
+    Y[..., 0] = np.clip(Y[..., 0], 0.0, 100.0)   # postproceso físico: humedad relativa en [0, 100] %
+    return Y
 
 
 class Predictor:

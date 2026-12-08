@@ -60,8 +60,8 @@ temporales y la arquitectura no se duplican entre entrenamiento e inferencia.
 Requisitos: Python 3.10+ (probado con 3.13), Node 18+ (probado con 24). GPU opcional (probado en RTX 3060 6 GB; en CPU también corre).
 
 ```bash
-git clone https://github.com/ClxNode/-andescope-synaptix.git
-cd -andescope-synaptix
+git clone https://github.com/ClxNode/andescope-synaptix.git
+cd andescope-synaptix
 python -m venv .venv
 # Windows: .venv\Scripts\activate   ·   Linux/Mac: source .venv/bin/activate
 pip install -r requirements.txt
