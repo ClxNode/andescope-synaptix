@@ -1,139 +1,170 @@
-# Hackathon IA PUCP 2026 · Repositorio base
+# ANDESCOPE · SYNAPTIX
 
-**DSC PUCP × Grupo de Inteligencia Artificial PUCP (IA-PUCP)**
+**Inteligencia meteorológica de alta resolución para proteger las decisiones en los Andes.**
 
-Convierte el pronóstico global del clima (GFS, ~27 km) en mapas de alta resolución (3 km) de humedad, temperatura y viento para la Cordillera Blanca, y llévalo a un producto que le sirva a alguien real.
+Hackathon IA PUCP 2026 (DSC PUCP × IA-PUCP) · equipo **SYNAPTIX** · competencia Kaggle `hackathon-ia-pucp-2026`
 
-> **Lleva tu modelo más allá de la métrica.**
+ANDESCOPE toma el pronóstico global **GFS (~27 km, grilla 17×13)** y lo convierte, con una red neuronal entrenada
+sobre simulaciones **WRF de 3 km**, en mapas de **70×35 celdas (~3 km)** de temperatura, humedad y viento para la
+Cordillera Blanca y el Callejón de Huaylas (Áncash). Con esos mapas, un agricultor altoandino puede ver **qué zonas
+concretas** bajarán de un umbral de frío en las próximas 48 horas, algo que el GFS no distingue porque promedia en una
+sola celda un valle a 2 500 m y un nevado de 6 000 m.
 
-Este repositorio es la **plantilla de tu equipo**: tiene la estructura, el starter del modelo y un ejemplo de producto que ya corre. Las reglas completas están en las **bases** y el detalle de cómo participar, en la **Guía del participante**. Si hay una contradicción, prevalecen las bases.
+> El modelo del producto es **exactamente el mismo** que generó nuestra submission de Kaggle: `models/andescope.pt`.
 
-## 0. Crea el repositorio de tu equipo
+- **Video pitch:** [pegar link]
+- **Integrantes:** [Nombre 1], [Nombre 2], [Nombre 3], [Nombre 4]
+- **Reporte del producto:** [`REPORTE_PRODUCTO.md`](REPORTE_PRODUCTO.md) · **Resultados del modelo:** [`reports/results.md`](reports/results.md)
 
-1. Arriba a la derecha, haz clic en **Use this template → Create a new repository**.
-2. Créalo en la cuenta de un integrante, **público**, con el nombre que quieran.
-3. Agrega a los demás integrantes como colaboradores (*Settings → Collaborators*).
-4. Clónalo y trabaja ahí. La URL de ese repositorio es tu entregable B.
+---
+
+## Resultados del modelo
+
+<!-- RESULTS_TABLE -->
+
+Métrica oficial: `score = 1 − mean_v(RMSE_v / RMSE_climatología_v)` sobre RH, T, U, V. **Mayor es mejor.**
+Validación local: corte temporal (entrena hasta el 15 jun 2024, valida 16–30 jun 2024), nunca split aleatorio.
+
+---
 
 ## Estructura
 
 ```text
-├── README.md               ← esta guía (reemplázala por la de tu producto al final)
-├── REPORTE_PRODUCTO.md     ← reporte que completa tu equipo
-├── requirements.txt
-├── data/                   ← aquí bajas la data de Kaggle (no se sube a GitHub)
+├── andescope/                    ← núcleo compartido (UNA sola implementación)
+│   ├── core.py                   ← ventanas, normalización, relieve, AndesUNet, Predictor
+│   └── training.py               ← bucle de entrenamiento
 ├── train/
-│   └── starter_notebook.ipynb   ← de la data oficial al submission.csv (score ≈ 0.40)
-├── models/                 ← pesos de tu modelo final
-└── app/                    ← tu producto
-    ├── gfs_forecast.py     ← descarga el pronóstico GFS en el formato de tu modelo
-    └── ejemplo_producto.py ← ejemplo de punta a punta: GFS → modelo → alerta de heladas
+│   ├── submission_notebook.ipynb ← notebook reproducible: data oficial → modelo → submission.csv + pesos
+│   ├── experiments.py            ← experimentos de validación (registro en reports/experiments.csv)
+│   └── starter_notebook.ipynb    ← starter oficial (baseline, sin cambios)
+├── models/
+│   ├── andescope.pt              ← pesos del modelo final (solo state_dict, ensamble)
+│   ├── andescope_norm.npz        ← normalización y climatología usadas en el entrenamiento
+│   └── andescope_config.json     ← hiperparámetros / arquitectura
+├── app/
+│   ├── gfs_forecast.py           ← GFS actual de Open-Meteo en el formato de la competencia (oficial)
+│   ├── ejemplo_producto.py       ← ejemplo oficial, ahora con nuestro modelo
+│   ├── backend/                  ← API FastAPI (main.py, services.py)
+│   └── frontend/                 ← React + TypeScript + Tailwind + Leaflet
+├── reports/                      ← experiments.csv, results.md, results.json
+└── data/                         ← data de Kaggle (no se sube a GitHub)
 ```
 
-## 1. Baja la data (desde Kaggle)
+Entrenamiento, notebook, API y ejemplo importan **el mismo** `andescope/core.py`: la normalización, las ventanas
+temporales y la arquitectura no se duplican entre entrenamiento e inferencia.
 
-La data **no está en este repositorio** (pesa más de lo que GitHub acepta). Bájala desde la pestaña *Data* de la competencia o con la API de Kaggle, desde la raíz del repositorio:
+---
+
+## Instalación
+
+Requisitos: Python 3.10+ (probado con 3.13), Node 18+ (probado con 24). GPU opcional (probado en RTX 3060 6 GB; en CPU también corre).
+
+```bash
+git clone https://github.com/ClxNode/-andescope-synaptix.git
+cd -andescope-synaptix
+python -m venv .venv
+# Windows: .venv\Scripts\activate   ·   Linux/Mac: source .venv/bin/activate
+pip install -r requirements.txt
+# GPU NVIDIA (opcional): pip install torch --index-url https://download.pytorch.org/whl/cu126
+```
+
+### Data
 
 ```bash
 pip install kaggle
 kaggle competitions download -c hackathon-ia-pucp-2026
-unzip hackathon-ia-pucp-2026.zip -d data/
+unzip hackathon-ia-pucp-2026.zip -d data/      # train.npz, test.npz, static.npz, sample_submission.csv
 ```
 
 | Archivo | Contenido |
 |---|---|
-| `train.npz` | `X` (2935, 17, 13, 4) GFS · `Y` (2935, 70, 35, 4) WRF · `times` — 18 feb a 30 jun 2024 |
-| `test.npz` | `X` (792, 17, 13, 4) · `times` — 2 jul a 4 ago 2024 (sin `Y`: eso es lo que predices) |
-| `static.npz` | `dem` (70, 35) en metros y las coordenadas de ambas grillas |
-| `sample_submission.csv` | Formato de envío, lleno con la climatología (score 0) |
+| `train.npz` | `X` (2935, 17, 13, 4) GFS · `Y` (2935, 70, 35, 4) WRF · `times` (18 feb – 30 jun 2024, UTC) |
+| `test.npz` | `X` (792, 17, 13, 4) · `times` (2 jul – 4 ago 2024) |
+| `static.npz` | `dem` (70, 35) en m (115–5 782 m), coordenadas de ambas grillas |
 
-**Convenciones**
+Variables: `RH` (%), `T` (K), `U`, `V` (m/s). GFS: fila 0 = norte. WRF/DEM: fila 0 = sur.
 
-- Variables, en este orden: `RH` (%), `T` (K), `U` (m/s), `V` (m/s).
-- GFS 17×13: **fila 0 = norte**. WRF y DEM 70×35: **fila 0 = sur**. Columna 0 = oeste en ambas.
-- `times` en formato `YYYYMMDDHH` y en **UTC** (hora de Perú = UTC − 5).
-- Valida con un corte temporal (por ejemplo, las últimas 2 semanas de junio). **Nunca** con un split aleatorio.
+---
 
-## 2. Entrena tu modelo (`train/`)
+## 1 · Entrenar y generar la submission
 
 ```bash
-python -m venv .venv && source .venv/bin/activate   # en Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-jupyter notebook train/starter_notebook.ipynb
+jupyter nbconvert --to notebook --execute --inplace train/submission_notebook.ipynb
 ```
 
-El starter carga la data de `data/`, valida con la métrica oficial, entrena una CNN chica con el relieve, genera `submission.csv` y guarda los pesos en `models/modelo.pt`. También corre en Kaggle (pestaña *Code* de la competencia, con *GPU T4*) o en Google Colab.
+El notebook (semillas fijas, rutas relativas, salidas guardadas) valida con el corte temporal, reentrena el ensamble
+sobre todo el train, escribe `train/submission.csv` y guarda `models/andescope.pt`, `andescope_norm.npz`,
+`andescope_config.json` y `reports/results.json`. También corre en Kaggle/Colab (ver la primera celda).
 
-Úsalo como punto de partida: tu versión final debe quedar en `train/` como un **notebook reproducible** que, corrido de principio a fin solo con la data oficial, entrene tu modelo y genere el `submission.csv` de tu submission final.
+Experimentos individuales:
 
-## 3. Construye tu producto (`app/`)
+```bash
+python train/experiments.py --name unet_l5 --lags -2 -1 0 1 2
+```
 
-Tu producto usa **el mismo modelo** con el que compites en Kaggle, alimentado con el pronóstico GFS de Open-Meteo. Alrededor puedes agregar lo que quieras: LLMs, traducción, alertas, otras fuentes de datos.
+## 2 · Inferencia (mismo modelo, desde Python)
 
 ```python
-from gfs_forecast import get_gfs_forecast, make_windows
+import numpy as np
+from andescope.core import Predictor
+from app.gfs_forecast import get_gfs_forecast
 
-X, times = get_gfs_forecast(forecast_hours=48, cache_path="gfs_cache.npz")
-# X: (horas, 17, 13, 4) = RH (%), T (K), U, V (m/s) · times en UTC
-Xw, tw = make_windows(X, times)   # (horas, 3, 17, 13, 4) = [t-2, t-1, t]
-# normaliza igual que en tu entrenamiento y pásalo a tu modelo
-
-# Fechas pasadas (opcional, solo para el producto):
-Xp, tp = get_gfs_forecast(start_date="2026-07-01", end_date="2026-07-07")
+static = dict(np.load("data/static.npz"))
+pred = Predictor("models", static)                 # carga pesos + normalización del entrenamiento
+X, times = get_gfs_forecast(forecast_hours=48)    # (H, 17, 13, 4)
+Y = pred.predict(X, times)                        # (H, 70, 35, 4): RH %, T K, U, V m/s · fila 0 = sur
 ```
-
-Prueba el ejemplo de punta a punta (necesita `data/static.npz`):
 
 ```bash
-python app/ejemplo_producto.py
+python app/ejemplo_producto.py                    # ejemplo oficial con nuestro modelo → app/salidas/alerta_heladas.png
 ```
 
-Genera `app/salidas/alerta_heladas.png`. Luego reemplaza la función `predecir()` por tu modelo, cargando los pesos de `models/`, y construye tu producto sobre esa base (o reemplázalo por completo).
+## 3 · Backend (FastAPI)
 
-**Usa caché.** Cada descarga de la grilla completa cuenta como ~221 llamadas al plan gratis de Open-Meteo (5,000 por hora). Guarda el resultado y refréscalo cada 1 a 6 horas; no descargues en cada consulta del usuario.
+```bash
+uvicorn app.backend.main:app --port 8000          # desde la raíz del repositorio
+```
 
-**Regla de datos:** `gfs_forecast.py` es solo para el producto. Para entrenar y para la submission de Kaggle solo se puede usar la data oficial de la competencia.
+Swagger: <http://localhost:8000/docs>
 
-## 4. Lo que debe tener tu repositorio al entregar
-
-- [ ] `README.md` reescrito para tu producto: qué hace y para quién, cómo instalarlo y ejecutarlo en pocos pasos, el link al video pitch y los integrantes del equipo.
-- [ ] **Un notebook reproducible de entrenamiento** en `train/` que, corrido de principio a fin solo con la data oficial, entrene tu modelo y genere el `submission.csv` de tu submission final. Fija las semillas, usa rutas relativas y déjalo con las salidas guardadas. Debe poder correr en Kaggle o Colab. Con nombre `submission_notebook.ipynb`
-- [ ] **Los pesos del modelo** en `models/`. Guarda solo los pesos, no el estado del optimizador. Si aun así pasan de 100 MB (el límite de GitHub), súbelos a Google Drive o Hugging Face, con acceso para cualquiera con el link, y pon el link en el README.
-- [ ] El código del producto en `app/`, que carga **esos mismos pesos**.
-- [ ] `requirements.txt` con las versiones de las librerías que usaste.
-- [ ] Ninguna clave de API en el código: usa variables de entorno.
-- [ ] `REPORTE_PRODUCTO.md` completo (ver abajo).
-
-### El reporte del producto
-
-Completa `REPORTE_PRODUCTO.md` respondiendo sus 6 preguntas, de forma breve:
-
-1. ¿Qué modelo o arquitectura usaron?
-2. ¿Para quién es y qué problema le resuelve?
-3. ¿Cuál es la propuesta de valor del producto?
-4. ¿Por qué tu producto es diferente a algo usual?
-5. ¿Cómo usa el producto la salida de tu modelo?
-6. Limitaciones y próximos pasos.
-
-El jurado lo lee durante la preselección: es la forma más rápida de que entienda tu solución antes de ver el video.
-
-## Fechas clave (hora de Lima)
-
-| Hito | Fecha |
+| Endpoint | Descripción |
 |---|---|
-| Cierre de inscripciones | lun 7 dic, 23:59 |
-| **Cierre de Kaggle y entregables** | **mar 8 dic, 23:59** |
-| Anuncio de finalistas | jue 10 dic |
-| Final presencial | sáb 12 dic, 2:00–5:00 p. m., auditorio de FACI (PUCP) |
+| `GET /api/health` | Estado del sistema y del modelo |
+| `GET /api/forecast` | Pronóstico GFS actual procesado por el modelo + resumen horario, grillas y procedencia |
+| `GET /api/forecast/field` | Mapa de una variable/hora: `source=model` (70×35) o `source=gfs` (17×13) |
+| `POST /api/predict` | Ejecuta el modelo sobre el GFS actual o sobre una fecha pasada (`mode=historico`) |
+| `GET /api/locations` | Lugares de referencia del dominio con su altitud |
+| `GET /api/point` | Serie horaria del modelo y del GFS en una coordenada |
+| `GET /api/alerts` | Alertas orientativas con umbral configurable |
+| `GET /api/metrics` | Métricas de validación, experimentos y configuración del modelo |
+
+El GFS se descarga de Open-Meteo con `app/gfs_forecast.py` y se guarda en caché 3 horas (`app/gfs_cache.npz`) para
+respetar los límites del plan gratuito.
+
+## 4 · Frontend (React)
+
+```bash
+cd app/frontend
+npm install
+npm run dev            # http://localhost:5173 (redirige /api al backend en :8000)
+```
+
+O, para servir todo desde el backend: `npm run build` y abrir <http://localhost:8000>.
+
+Pantallas: **Panel** · **Mapa inteligente** · **GFS vs ANDESCOPE** · **Consulta localizada** · **Alertas agrícolas** · **Modelo y métricas**.
+
+---
+
+## Reglas de datos respetadas
+
+- El modelo se entrenó **solo** con la data oficial de la competencia. `gfs_forecast.py` se usa únicamente en el producto.
+- La data de Kaggle no se sube al repositorio. No hay claves de API en el código.
+- Las alertas son **orientativas**: umbrales configurables sobre la temperatura del aire a 2 m, sin validación agronómica.
 
 ## Referencia
 
-Carhuancho, C., Villanueva, E., Yarlequé, C., Principe, R. E., & Castromonte, M. (2025). *Generating high-resolution climate data in the Andes using artificial intelligence: A lightweight alternative to the WRF model.* Artificial Intelligence in Geosciences, 6, 100143. https://doi.org/10.1016/j.aiig.2025.100143
+Carhuancho, C., Villanueva, E., Yarlequé, C., Principe, R. E., & Castromonte, M. (2025). *Generating high-resolution
+climate data in the Andes using artificial intelligence: A lightweight alternative to the WRF model.* Artificial
+Intelligence in Geosciences, 6, 100143. https://doi.org/10.1016/j.aiig.2025.100143
 
-La data de esta competencia fue reprocesada para el reto: no compares tus resultados con las métricas del paper.
-
-## Contacto
-
-DSC PUCP · dsc.pucp@gmail.com · Daniel Malca, organizador · daniel.malca@pucp.edu.pe
-
-Dudas sobre la data o las reglas: en el grupo de participantes.
+Plantilla oficial: https://github.com/D4rkPatata/Hackathon-IA-PUCP-2026

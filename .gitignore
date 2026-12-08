@@ -21,3 +21,9 @@ kaggle.json
 
 # Documentos internos del equipo (no publicar)
 *.docx
+*.zip
+
+# Node
+node_modules/
+app/frontend/dist/
+!reports/*.csv

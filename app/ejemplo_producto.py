@@ -8,9 +8,9 @@ Este ejemplo hace un "alerta de heladas" muy simple para las próximas 24 horas:
   2. Lo pasa por `predecir()`, que devuelve mapas de 3 km (70x35) de RH, T, U, V.
   3. Marca las zonas donde la temperatura baja de 0 °C y guarda un mapa en salidas/.
 
-IMPORTANTE: `predecir()` trae un MODELO DE RELLENO (interpolación + corrección por
-altura), solo para que el ejemplo corra. NO es un modelo válido para la hackathon.
-Reemplázalo por TU modelo de Kaggle, con los mismos pesos de tu submission final.
+ANDESCOPE: la predicción usa `predecir_andescope()`, que carga los mismos pesos de nuestra
+submission de Kaggle (models/andescope.pt). El `predecir()` de relleno original se retiró;
+puede verse en el historial de git (commit edc4d7f).
 
 Uso:
     pip install -r requirements.txt
@@ -51,13 +51,19 @@ def predecir(Xw, static):
         Xn = normalizar(Xw)            # igual que en tu entrenamiento
         Y = desnormalizar(modelo(Xn))  # (N, 70, 35, 4)
     """
-    # --- MODELO DE RELLENO (no usar en la entrega) ---
-    Xt = Xw[:, -1]                                        # solo la hora t
-    Y = _interpolar_a_wrf(Xt, static["wrf_lats"], static["wrf_lons"])
-    dem = static["dem"].astype(np.float32)
-    dem_suave = _suavizar(dem, k=9)                       # relieve "visto" a baja resolución
-    Y[..., 1] -= 0.0065 * (dem - dem_suave)               # T baja ~6.5 °C por km extra de altura
-    return Y
+    raise NotImplementedError("ANDESCOPE usa predecir_andescope(X, times, static): ver abajo.")
+
+
+def predecir_andescope(X, times, static):
+    """
+    Modelo de SYNAPTIX: los MISMOS pesos de la submission de Kaggle (models/andescope.pt),
+    con la normalización guardada en el entrenamiento. Arma sus propias ventanas temporales
+    (las del config del modelo) a partir del GFS horario X: (N, 17, 13, 4).
+    """
+    import sys
+    sys.path.insert(0, str(RAIZ))
+    from andescope.core import Predictor
+    return Predictor(RAIZ / "models", static).predict(X, times)
 
 
 # ---------------------------------------------------------------------------
@@ -139,8 +145,7 @@ def main():
         X, times = get_gfs_forecast(start_date=a.desde, end_date=a.hasta or a.desde)
     else:
         X, times = get_gfs_forecast(forecast_hours=a.horas, cache_path=str(APP / "gfs_cache.npz"))
-    Xw, times = make_windows(X, times)
-    Y = predecir(Xw, static)
+    Y = predecir_andescope(X, times, static)
     assert Y.shape[1:] == (70, 35, 4), f"predecir() debe devolver (N, 70, 35, 4), devolvió {Y.shape}"
 
     tmin, hora_min, helada = alerta_heladas(Y, times)
