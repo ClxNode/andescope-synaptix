@@ -26,8 +26,8 @@ sola celda un valle a 2 500 m y un nevado de 6 000 m.
 | Starter oficial (CNN chica) | 0.3377 | ≈0.40 (referencia del kickoff) |
 | ANDESCOPE v1 · base climatología | 0.3487 | 0.47229 |
 | ANDESCOPE v3 · base GFS + relieve + suavizado temporal | 0.3607 | 0.49261 |
-| ANDESCOPE v8 · ensamble GFS grande + estándar | — | **0.49655** |
-| **ANDESCOPE final (notebook) · 10 redes grandes + 10 estándar** | ver `reports/results.json` | ver `reports/results.md` |
+| ANDESCOPE v8 · ensamble GFS grande + estándar | — | 0.49655 |
+| **ANDESCOPE final (notebook) · 10 redes grandes + 10 estándar** | 0.3833 | **0.49777** |
 
 Historial completo, aprendizajes y experimentos: [`reports/results.md`](reports/results.md).
 

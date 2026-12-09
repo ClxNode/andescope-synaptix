@@ -30,14 +30,14 @@ modelo final es un ensamble de 20 redes reentrenado con todo el train durante 20
 |---|---|
 | Arquitectura | AndesUNet: codificador CNN en la grilla GFS + `grid_sample` geográfico + U-Net 70×35 con relieve; ensamble de 2 familias (grande y estándar), 20 redes |
 | Parámetros / tamaño de los pesos | 1.34 M (estándar) y 2.44 M (grande) por red · ~150 MB en total en `models/` (solo pesos) |
-| Score en el leaderboard público | **0.49655** (v8); la evolución completa está en `reports/results.md` |
-| Score en tu validación local | 0.3607 (una red base GFS, última época) frente a 0.3377 del starter oficial con la misma validación |
+| Score en el leaderboard público | **0.49777** (modelo final, v9); la evolución completa está en `reports/results.md` |
+| Score en tu validación local | 0.3833 (una red por familia, última época) frente a 0.3377 del starter oficial con la misma validación |
 | Tiempo de inferencia (24 horas de pronóstico) y hardware | < 1 s en una RTX 3060 Laptop (las 792 h del test en ~10 s) |
 
 **Decisión clave:** el test (jul–ago) es de otra estación que el train (feb–jun). En lugar de predecir la anomalía
 respecto de una climatología de otros meses, ANDESCOPE parte del **GFS del mismo instante interpolado a 3 km más una
 corrección aprendida por hora y píxel**, y la red predice el resto. Eso subió el leaderboard de 0.472 a 0.493. Luego,
-un suavizado temporal de 3 h y un ensamble de redes de distinto tamaño lo llevaron a 0.4966.
+un suavizado temporal de 3 h y un ensamble de redes de distinto tamaño lo llevaron a 0.4978.
 
 ## 2. ¿Para quién es y qué problema le resuelve?
 

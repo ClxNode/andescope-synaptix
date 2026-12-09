@@ -83,8 +83,8 @@
   "test_inference_seconds": 10.18,
   "device": "cuda",
   "leaderboard": {
-    "public": 0.49655,
-    "submission": "v8",
+    "public": 0.49777,
+    "submission": "v9",
     "first_place_public_seen": 0.53397,
     "date": "2026-12-08"
   },
@@ -133,6 +133,11 @@
       "n": 8,
       "modelo": "GFS grande 5 + estándar 5 · suavizado 3h",
       "public_lb": 0.49655
+    },
+    {
+      "n": 9,
+      "modelo": "final: GFS grande 10 + estándar 10 · suavizado 3h",
+      "public_lb": 0.49777
     }
   ],
   "experiments": [

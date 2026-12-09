@@ -16,8 +16,8 @@ split aleatorio.
 | 5 | Ensamble clim + GFS + híbrido · suavizado por variable · 13 redes | ≈0.384 | 0.49170 |
 | 6 | Base GFS · suavizado por variable (5–7 h) · 5 redes | 0.3650 | 0.49003 |
 | 7 | AndesUNet **grande** · base GFS · suavizado 3 h · 5 redes | 0.3747 | **0.49374** |
-| 8 | Grande (5) + estándar (5) · base GFS · suavizado 3 h | — | **0.49655** |
-| 9 | Notebook final: grande (10) + estándar (10) · base GFS · suavizado 3 h | ver notebook | <!-- LB9 --> |
+| 8 | Grande (5) + estándar (5) · base GFS · suavizado 3 h | — | 0.49655 |
+| 9 | Notebook final: grande (10) + estándar (10) · base GFS · suavizado 3 h | 0.3833 (1 red por familia) | **0.49777** |
 
 "Mejor época" significa que el score se tomó en la mejor época de validación, lo que es optimista. Desde la v3 se reporta
 la **última época**, que es exactamente el estado que se entrena y se envía.
