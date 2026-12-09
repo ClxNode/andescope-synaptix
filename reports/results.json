@@ -1,12 +1,12 @@
 {
   "validation": {
     "split": "train ≤ 15 jun 2024 · val 16–30 jun 2024",
-    "score": 0.302,
+    "score": 0.3833,
     "rmse": {
-      "RH": 10.13379955291748,
-      "T": 1.0154000520706177,
-      "U": 1.8378000259399414,
-      "V": 1.719099998474121
+      "RH": 8.82979965209961,
+      "T": 0.8737000226974487,
+      "U": 1.635699987411499,
+      "V": 1.545300006866455
     },
     "clim_rmse": {
       "RH": 17.176599502563477,
@@ -17,12 +17,12 @@
     "members": "1 red por familia",
     "epoca": "última",
     "por_familia": {
-      "m_gfs_big": 0.2989,
-      "m_gfs": 0.2982
+      "m_gfs_big": 0.3707,
+      "m_gfs": 0.3622
     }
   },
   "n_params": 2432244,
-  "ensemble_members": 2,
+  "ensemble_members": 20,
   "config": {
     "families": {
       "m_gfs_big": {
@@ -37,7 +37,7 @@
         "base": 64,
         "emb": 8,
         "use_doy": false,
-        "epochs": 2,
+        "epochs": 20,
         "bs": 32,
         "lr": 0.002,
         "wd": 0.0001,
@@ -63,7 +63,7 @@
         "base": 48,
         "emb": 8,
         "use_doy": false,
-        "epochs": 2,
+        "epochs": 20,
         "bs": 32,
         "lr": 0.002,
         "wd": 0.0001,
@@ -80,7 +80,7 @@
     },
     "smooth": 0.33
   },
-  "test_inference_seconds": 1.54,
+  "test_inference_seconds": 10.18,
   "device": "cuda",
   "leaderboard": {
     "public": 0.49655,

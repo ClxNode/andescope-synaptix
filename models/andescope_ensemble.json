@@ -1,0 +1,9 @@
+{
+  "name": "ANDESCOPE",
+  "members": [
+    "m_gfs_big",
+    "m_gfs"
+  ],
+  "smooth": 0.33,
+  "description": "Promedio de familias AndesUNet con base GFS+relieve y suavizado temporal"
+}
