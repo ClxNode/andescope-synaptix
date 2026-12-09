@@ -10,7 +10,7 @@ Cordillera Blanca y el Callejón de Huaylas (Áncash). Con esos mapas, un agricu
 concretas** bajarán de un umbral de frío en las próximas 48 horas, algo que el GFS no distingue porque promedia en una
 sola celda un valle a 2 500 m y un nevado de 6 000 m.
 
-> El modelo del producto es **exactamente el mismo** que generó nuestra submission final de Kaggle (LB público **0.49777**): el ensamble definido en `models/andescope_ensemble.json` (`models/m_gfs_big/` + `models/m_gfs/`).
+> El modelo del producto es **exactamente el mismo** que generó nuestra submission final de Kaggle (LB público **0.49926**, submission 10): el ensamble definido en `models/andescope_ensemble.json` (`models/m_gfs_big/` + `models/m_gfs/` + `models/m_gfs_xl/` + `models/m_gfs_xl2/`, 32 redes).
 
 - **Video pitch:** [pegar link]
 - **Integrantes:** Juan Vidal Berrocal Ccapcha, Cesar Rodrigo Milla Gomez, Kevin Esty Carvallo Neciosup, Mathias Dylan Henry Quispe Charres
@@ -27,7 +27,8 @@ sola celda un valle a 2 500 m y un nevado de 6 000 m.
 | ANDESCOPE v1 · base climatología | 0.3487 | 0.47229 |
 | ANDESCOPE v3 · base GFS + relieve + suavizado temporal | 0.3607 | 0.49261 |
 | ANDESCOPE v8 · ensamble GFS grande + estándar | — | 0.49655 |
-| **ANDESCOPE final (notebook) · 10 redes grandes + 10 estándar** | 0.3833 | **0.49777** |
+| ANDESCOPE v9 (notebook) · 10 redes grandes + 10 estándar | 0.3833 | 0.49777 |
+| **ANDESCOPE final (v10) · v9 + 6 redes XL + 6 redes XL2** | 0.3990 (val. estacional) | **0.49926** |
 
 Historial completo, aprendizajes y experimentos: [`reports/results.md`](reports/results.md).
 
@@ -47,11 +48,15 @@ Validación local: corte temporal (entrena hasta el 15 jun 2024, valida 16–30 
 │   ├── experiments.py            ← experimentos de validación (registro en reports/experiments.csv)
 │   ├── tune_postprocess.py       ← ajuste del suavizado temporal en validación
 │   ├── make_submission.py        ← submission.csv desde models/ con el Predictor del producto
+│   ├── train_family.py           ← entrena una familia extra sobre todo el train (XL, XL2 de la v10)
+│   ├── push50_val.py             ← validación estacional (≤ mayo → junio) de familias y ensambles
 │   └── starter_notebook.ipynb    ← starter oficial (baseline, sin cambios)
 ├── models/
 │   ├── andescope_ensemble.json   ← qué familias se promedian y el suavizado temporal
 │   ├── m_gfs_big/                ← AndesUNet grande · base GFS (andescope.pt, _norm.npz, _config.json)
-│   └── m_gfs/                    ← AndesUNet estándar · base GFS
+│   ├── m_gfs/                    ← AndesUNet estándar · base GFS
+│   ├── m_gfs_xl/                 ← AndesUNet XL (enc 128 / base 96) · pesos partidos en andescope_part*.pt
+│   └── m_gfs_xl2/                ← AndesUNet XL2 (enc 128 / base 128) · pesos partidos en andescope_part*.pt
 ├── app/
 │   ├── gfs_forecast.py           ← GFS actual de Open-Meteo en el formato de la competencia (oficial)
 │   ├── ejemplo_producto.py       ← ejemplo oficial, ahora con nuestro modelo
@@ -107,6 +112,17 @@ El notebook (semillas fijas, rutas relativas, salidas guardadas) valida con el c
 del ensamble sobre todo el train, guarda los pesos en `models/` y genera `train/submission.csv` **con el mismo
 `Predictor` que usa el producto**. También corre en Kaggle/Colab (la primera celda clona el repositorio si hace falta).
 Tiempo aproximado: ~50 min en una RTX 3060 Laptop (20 redes). Con `QUICK=1` corre una versión corta para probar el flujo.
+
+El notebook entrena las dos familias de la v9 (grande y estándar). La v10 suma dos familias más anchas, entrenadas
+igual (toda la data, 20 épocas, última época) con:
+
+```bash
+python train/train_family.py --name m_gfs_xl  --enc_w 128 --base 96  --seeds 0 1 2 3 4 5
+python train/train_family.py --name m_gfs_xl2 --enc_w 128 --base 128 --seeds 0 1 2 3 4 5
+```
+
+(~50 min en una RTX 3060 Laptop). Los pesos de más de 90 MB se parten en `andescope_part*.pt` para respetar el
+límite de 100 MB de GitHub; el `Predictor` los vuelve a unir.
 
 Para regenerar la submission desde los pesos ya entrenados (sin reentrenar):
 

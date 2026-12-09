@@ -24,20 +24,20 @@ archivo lo usan el notebook de Kaggle y el producto.
 **Pérdida:** MSE sobre la anomalía normalizada por variable, que equivale aproximadamente a optimizar cada término
 RMSE/RMSE_clim de la métrica. **Validación:** corte temporal (entrena ≤ 15 jun 2024, valida 16–30 jun 2024), nunca
 split aleatorio. Además se usó una validación "estacional" (entrena ≤ mayo, valida junio) para elegir la base. El
-modelo final es un ensamble de 20 redes reentrenado con todo el train durante 20 épocas.
+modelo final es un ensamble de 32 redes reentrenado con todo el train durante 20 épocas.
 
 | | |
 |---|---|
-| Arquitectura | AndesUNet: codificador CNN en la grilla GFS + `grid_sample` geográfico + U-Net 70×35 con relieve; ensamble de 2 familias (grande y estándar), 20 redes |
-| Parámetros / tamaño de los pesos | 1.34 M (estándar) y 2.44 M (grande) por red · ~150 MB en total en `models/` (solo pesos) |
-| Score en el leaderboard público | **0.49777** (modelo final, v9); la evolución completa está en `reports/results.md` |
-| Score en tu validación local | 0.3833 (una red por familia, última época) frente a 0.3377 del starter oficial con la misma validación |
-| Tiempo de inferencia (24 horas de pronóstico) y hardware | < 1 s en una RTX 3060 Laptop (las 792 h del test en ~10 s) |
+| Arquitectura | AndesUNet: codificador CNN en la grilla GFS + `grid_sample` geográfico + U-Net 70×35 con relieve; ensamble de 4 familias (estándar, grande, XL y XL2), 32 redes |
+| Parámetros / tamaño de los pesos | 1.34 M (estándar), 2.44 M (grande), 5.24 M (XL) y 8.76 M (XL2) por red · ~470 MB en total en `models/` (solo pesos) |
+| Score en el leaderboard público | **0.49926** (modelo final, v10); la evolución completa está en `reports/results.md` |
+| Score en tu validación local | 0.3833 (v9, una red por familia, última época) frente a 0.3377 del starter oficial con la misma validación · v10: 0.3990 en la validación estacional (≤ mayo → junio) frente a 0.3898 de la v9 |
+| Tiempo de inferencia (24 horas de pronóstico) y hardware | ~1 s en una RTX 3060 Laptop (las 792 h del test en ~25 s con 32 redes) |
 
 **Decisión clave:** el test (jul–ago) es de otra estación que el train (feb–jun). En lugar de predecir la anomalía
 respecto de una climatología de otros meses, ANDESCOPE parte del **GFS del mismo instante interpolado a 3 km más una
 corrección aprendida por hora y píxel**, y la red predice el resto. Eso subió el leaderboard de 0.472 a 0.493. Luego,
-un suavizado temporal de 3 h y un ensamble de redes de distinto tamaño lo llevaron a 0.4978.
+un suavizado temporal de 3 h y un ensamble de redes de distinto tamaño lo llevaron a 0.4978, y sumar dos familias más anchas (XL y XL2) a 0.4993.
 
 ## 2. ¿Para quién es y qué problema le resuelve?
 
@@ -74,7 +74,7 @@ requiere una simulación WRF equivalente.
 Open-Meteo GFS 0.25° (app/gfs_forecast.py, caché 3 h)
    → X (48 h, 17, 13, 4)
    → andescope.core.Predictor (models/andescope_ensemble.json): mismas ventanas, normalización y base del entrenamiento
-                               (m_gfs_big/ y m_gfs/: andescope_norm.npz + andescope.pt, 20 redes) + suavizado 3 h
+                               (m_gfs_big/, m_gfs/, m_gfs_xl/, m_gfs_xl2/: andescope_norm.npz + pesos, 32 redes) + suavizado 3 h
    → Y (48 h, 70, 35, 4): RH, T, U, V a ~3 km
    → FastAPI: mapas por hora, series por punto, mínimas del periodo, alertas por umbral
    → React + Leaflet: panel, mapa, comparación, consulta localizada, alertas

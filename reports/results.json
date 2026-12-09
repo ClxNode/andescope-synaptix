@@ -22,7 +22,7 @@
     }
   },
   "n_params": 2432244,
-  "ensemble_members": 20,
+  "ensemble_members": 32,
   "config": {
     "families": {
       "m_gfs_big": {
@@ -76,15 +76,67 @@
         ],
         "noise": 0.0,
         "target": "gfs"
+      },
+      "m_gfs_xl": {
+        "lags": [
+          -2,
+          -1,
+          0,
+          1,
+          2
+        ],
+        "enc_w": 128,
+        "base": 96,
+        "emb": 8,
+        "use_doy": false,
+        "epochs": 20,
+        "bs": 32,
+        "lr": 0.002,
+        "wd": 0.0001,
+        "loss": "mse",
+        "var_w": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "noise": 0.0,
+        "target": "gfs"
+      },
+      "m_gfs_xl2": {
+        "lags": [
+          -2,
+          -1,
+          0,
+          1,
+          2
+        ],
+        "enc_w": 128,
+        "base": 128,
+        "emb": 8,
+        "use_doy": false,
+        "epochs": 20,
+        "bs": 32,
+        "lr": 0.002,
+        "wd": 0.0001,
+        "loss": "mse",
+        "var_w": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "noise": 0.0,
+        "target": "gfs"
       }
     },
     "smooth": 0.33
   },
-  "test_inference_seconds": 10.18,
+  "test_inference_seconds": 24.5,
   "device": "cuda",
   "leaderboard": {
-    "public": 0.49777,
-    "submission": "v9",
+    "public": 0.49926,
+    "submission": "v10",
     "first_place_public_seen": 0.53397,
     "date": "2026-12-08"
   },
@@ -138,6 +190,11 @@
       "n": 9,
       "modelo": "final: GFS grande 10 + estándar 10 · suavizado 3h",
       "public_lb": 0.49777
+    },
+    {
+      "n": 10,
+      "modelo": "GFS grande (10) + estándar (10) + XL (6) + XL2 (6) · suavizado 3h",
+      "public_lb": 0.49926
     }
   ],
   "experiments": [
@@ -176,5 +233,17 @@
       "score": 0.3715,
       "desc": "+ suavizado temporal 3 h"
     }
-  ]
+  ],
+  "validation_v10": {
+    "split": "train < 1 jun 2024 · val junio 2024 (estacional)",
+    "score": 0.399,
+    "por_familia": {
+      "m_gfs": 0.3674,
+      "m_gfs_big": 0.3762,
+      "m_gfs_xl": 0.3737,
+      "m_gfs_xl2": 0.3736
+    },
+    "ensamble_v9": 0.3898,
+    "members": "1 red por familia, suavizado 0.33"
+  }
 }

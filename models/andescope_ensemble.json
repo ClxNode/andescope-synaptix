@@ -2,8 +2,10 @@
   "name": "ANDESCOPE",
   "members": [
     "m_gfs_big",
-    "m_gfs"
+    "m_gfs",
+    "m_gfs_xl",
+    "m_gfs_xl2"
   ],
   "smooth": 0.33,
-  "description": "Promedio de familias AndesUNet con base GFS+relieve y suavizado temporal"
+  "description": "Promedio de familias AndesUNet con base GFS+relieve y suavizado temporal (submission 10, LB 0.49926)"
 }

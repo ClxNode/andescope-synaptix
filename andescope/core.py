@@ -312,6 +312,32 @@ def temporal_smooth(Y: np.ndarray, t, w=0.25, skip_hours=(23, 0, 1)) -> np.ndarr
     return out
 
 
+def save_members(states, d, max_mb=90):
+    """
+    Guarda los pesos de una familia. Si pasan de max_mb (GitHub rechaza archivos > 100 MB), se parten en
+    andescope_part0.pt, andescope_part1.pt, ... con miembros completos en cada parte.
+    """
+    d = Path(d)
+    for f in list(d.glob("andescope.pt")) + list(d.glob("andescope_part*.pt")):
+        f.unlink()
+    per = sum(v.numel() * v.element_size() for v in states[0].values()) / 1e6
+    k = max(1, int(max_mb // per))
+    if len(states) <= k:
+        torch.save({"members": states}, d / "andescope.pt")
+        return
+    for i in range(0, len(states), k):
+        torch.save({"members": states[i:i + k]}, d / f"andescope_part{i // k}.pt")
+
+
+def load_members(d, device="cpu"):
+    """Lista de state_dicts de una familia: andescope.pt o, si está partido, andescope_part*.pt en orden."""
+    d = Path(d)
+    files = [d / "andescope.pt"] if (d / "andescope.pt").exists() else \
+        sorted(d.glob("andescope_part*.pt"), key=lambda f: int(f.stem.split("part")[1]))
+    assert files, f"No hay pesos en {d}"
+    return [sd for f in files for sd in torch.load(f, map_location=device, weights_only=True)["members"]]
+
+
 class Predictor:
     """
     Carga el modelo final (mismos pesos que la submission de Kaggle) y predice.
@@ -334,9 +360,8 @@ class Predictor:
         for d in dirs:
             cfg = json.loads((d / "andescope_config.json").read_text(encoding="utf-8"))
             norm = Norm.load(d / "andescope_norm.npz")
-            states = torch.load(d / "andescope.pt", map_location=self.device, weights_only=True)
             nets = []
-            for sd in states["members"]:
+            for sd in load_members(d, self.device):
                 m = build_model(cfg, static).to(self.device)
                 m.load_state_dict(sd)
                 m.eval()

@@ -17,7 +17,8 @@ split aleatorio.
 | 6 | Base GFS · suavizado por variable (5–7 h) · 5 redes | 0.3650 | 0.49003 |
 | 7 | AndesUNet **grande** · base GFS · suavizado 3 h · 5 redes | 0.3747 | **0.49374** |
 | 8 | Grande (5) + estándar (5) · base GFS · suavizado 3 h | — | 0.49655 |
-| 9 | Notebook final: grande (10) + estándar (10) · base GFS · suavizado 3 h | 0.3833 (1 red por familia) | **0.49777** |
+| 9 | Notebook final: grande (10) + estándar (10) · base GFS · suavizado 3 h | 0.3833 (1 red por familia) | 0.49777 |
+| 10 | grande (10) + estándar (10) + XL 128/96 (6) + XL2 128/128 (6) · base GFS · suavizado 3 h | 0.3990 (val. estacional jun, 1 red por familia) | **0.49926** |
 
 "Mejor época" significa que el score se tomó en la mejor época de validación, lo que es optimista. Desde la v3 se reporta
 la **última época**, que es exactamente el estado que se entrena y se envía.
@@ -42,6 +43,9 @@ la **última época**, que es exactamente el estado que se entrena y se envía.
    (corrección solo del producto, documentada en la API).
 6. **Capacidad + ensambles:** con base GFS, la red más grande (enc 96 / base 64) sí ayuda (+0.014 en validación, LB 0.4937),
    y promediar familias distintas con base GFS suma más (LB 0.4966).
+7. **Más familias (v10):** las redes XL (enc 128 / base 96) y XL2 (128 / 128) no superan a la grande por separado
+   (validación estacional 0.3737 y 0.3736 frente a 0.3762), pero sumadas al ensamble suben la validación estacional de
+   0.3898 a 0.3990 y el leaderboard de 0.49777 a **0.49926**. El suavizado de 0.33 sigue siendo el óptimo con 4 familias.
 
 ## Experimentos registrados
 
