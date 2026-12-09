@@ -115,27 +115,66 @@ def sample_grid(st) -> np.ndarray:
 # Normalización
 # ---------------------------------------------------------------------------
 class Norm:
-    """Estadísticas calculadas SOLO con los datos de entrenamiento del modelo."""
+    """
+    Estadísticas calculadas SOLO con los datos de entrenamiento del modelo.
 
-    def __init__(self, mu_x, sd_x, clim, anom_sd):
+    mode = "clim": base(t) = climatología horaria del WRF                (v1)
+    mode = "hybrid": como "gfs" solo para T; climatología para RH, U, V   (v3)
+    mode = "gfs" : base(t) = GFS(t) interpolado a 3 km + corrección media por hora y píxel
+                   (la estación la aporta el GFS de ese día, no un promedio de otros meses)
+    La red predice (Y - base) / anom_sd.
+    """
+
+    def __init__(self, mu_x, sd_x, clim, anom_sd, mode="clim"):
         self.mu_x = np.asarray(mu_x, np.float32)
         self.sd_x = np.asarray(sd_x, np.float32)
-        self.clim = np.asarray(clim, np.float32)       # (24, 70, 35, 4)
+        self.clim = np.asarray(clim, np.float32)       # (24, 70, 35, 4): climatología o corrección media
         self.anom_sd = np.asarray(anom_sd, np.float32)  # (4,)
+        self.mode = str(mode)
 
     @classmethod
-    def fit(cls, X, Y, t):
-        clim = climatology(Y, t)
-        anom = Y - clim[hour_of(t)]
-        return cls(X.mean((0, 1, 2)), X.std((0, 1, 2)), clim, anom.std((0, 1, 2)))
+    def fit(cls, X, Y, t, mode="clim", st=None, lags=None):
+        h = hour_of(t)
+        if mode in ("gfs", "hybrid"):
+            B = gfs_to_wrf(X, st) * _gfs_mask(mode)
+            clim = climatology(Y - B, t)
+            anom = Y - B - clim[h]
+        else:
+            clim = climatology(Y, t)
+            anom = Y - clim[h]
+        return cls(X.mean((0, 1, 2)), X.std((0, 1, 2)), clim, anom.std((0, 1, 2)), mode)
+
+    def base(self, W, lags, st):
+        """Parte de la base que depende del GFS (None en modo clim). W: ventanas físicas."""
+        if self.mode not in ("gfs", "hybrid"):
+            return None
+        return gfs_to_wrf(W[:, list(lags).index(0)], st) * _gfs_mask(self.mode)
 
     def save(self, path):
-        np.savez_compressed(path, mu_x=self.mu_x, sd_x=self.sd_x, clim=self.clim, anom_sd=self.anom_sd)
+        np.savez_compressed(path, mu_x=self.mu_x, sd_x=self.sd_x, clim=self.clim, anom_sd=self.anom_sd,
+                            mode=np.array(self.mode))
 
     @classmethod
     def load(cls, path):
         d = np.load(path)
-        return cls(d["mu_x"], d["sd_x"], d["clim"], d["anom_sd"])
+        return cls(d["mu_x"], d["sd_x"], d["clim"], d["anom_sd"], str(d["mode"]) if "mode" in d.files else "clim")
+
+
+def _gfs_mask(mode):
+    """Variables cuya base incluye el GFS interpolado: todas en 'gfs'; solo T en 'hybrid'."""
+    return np.array([1, 1, 1, 1] if mode == "gfs" else [0, 1, 0, 0], np.float32)
+
+
+def gfs_to_wrf(Xt: np.ndarray, st) -> np.ndarray:
+    """Interpolación bilineal (las mismas coordenadas que usa el modelo): (N,17,13,4) -> (N,70,35,4)."""
+    g = torch.tensor(sample_grid(st))[None]
+    out = []
+    with torch.no_grad():
+        for s in range(0, len(Xt), 512):
+            x = torch.tensor(np.ascontiguousarray(Xt[s:s + 512]), dtype=torch.float32).permute(0, 3, 1, 2)
+            y = F.grid_sample(x, g.expand(len(x), -1, -1, -1), align_corners=True)
+            out.append(y.permute(0, 2, 3, 1).numpy())
+    return np.concatenate(out).astype(np.float32)
 
 
 # ---------------------------------------------------------------------------
@@ -209,8 +248,12 @@ def build_model(cfg: dict, st) -> AndesUNet:
 # Inferencia (la usan el notebook y el producto)
 # ---------------------------------------------------------------------------
 @torch.no_grad()
-def predict_members(models, norm: Norm, W: np.ndarray, t, device, bs=128) -> np.ndarray:
-    """W: (N, L, 17, 13, 4) en unidades físicas -> Y: (N, 70, 35, 4) físico (promedio del ensamble)."""
+def predict_members(models, norm: Norm, W: np.ndarray, t, device, bs=128, base=None) -> np.ndarray:
+    """
+    W: (N, L, 17, 13, 4) en unidades físicas -> Y: (N, 70, 35, 4) físico (promedio del ensamble).
+    base: parte de la base dependiente del GFS (norm.base(W, lags, st)); obligatoria si norm.mode == "gfs".
+    """
+    assert norm.mode == "clim" or base is not None, "modo gfs/hybrid: falta base"
     h = hour_of(t)
     dy = doy_of(t)
     clim = torch.tensor(norm.clim, device=device)
@@ -224,34 +267,99 @@ def predict_members(models, norm: Norm, W: np.ndarray, t, device, bs=128) -> np.
         for m in models:
             m.eval()
             acc = acc + m(x, hh.float(), dd)
-        out.append((clim[hh] + acc / len(models) * asd).cpu().numpy())
+        b = clim[hh]
+        if base is not None:
+            b = b + torch.tensor(base[s:s + bs], device=device)
+        out.append((b + acc / len(models) * asd).cpu().numpy())
     Y = np.concatenate(out)
     Y[..., 0] = np.clip(Y[..., 0], 0.0, 100.0)   # postproceso físico: humedad relativa en [0, 100] %
     return Y
 
 
+def temporal_smooth(Y: np.ndarray, t, w=0.25, skip_hours=(23, 0, 1)) -> np.ndarray:
+    """
+    Postproceso temporal: el WRF es suave en el tiempo y el error del modelo por hora es en parte
+    independiente, así que se promedia cada hora con sus vecinas.
+
+    w : float  -> núcleo [w, 1-2w, w] para todas las variables (v3)
+        list   -> un núcleo simétrico por variable, p. ej. [[1,2,3,4,3,2,1], [1,2,1], [1,2,3,2,1], [1,2,3,4,3,2,1]]
+    No se suavizan las horas alrededor de 00 UTC ni se mezclan valores de 00 UTC, donde la data WRF
+    oficial tiene una discontinuidad real que el modelo debe conservar.
+    """
+    if isinstance(w, (int, float)):
+        if w <= 0:
+            return Y
+        kernels = [[w, 1 - 2 * w, w]] * Y.shape[-1]
+    else:
+        kernels = w
+    ts = pd.to_datetime(np.asarray(t).astype(str), format="%Y%m%d%H")
+    pos = {k: i for i, k in enumerate(ts)}
+    out = Y.copy()
+    for v, kern in enumerate(kernels):
+        kern = np.asarray(kern, float)
+        K = len(kern) // 2
+        for i, k in enumerate(ts):
+            if k.hour in skip_hours:
+                continue
+            acc, ws = 0.0, 0.0
+            for d in range(-K, K + 1):
+                j = pos.get(k + pd.Timedelta(hours=d))
+                if j is None or (skip_hours and ts[j].hour == 0):
+                    continue
+                acc = acc + kern[d + K] * Y[j, ..., v]
+                ws += kern[d + K]
+            out[i, ..., v] = acc / ws
+    return out
+
+
 class Predictor:
-    """Carga el modelo final (mismos pesos que la submission de Kaggle) y predice."""
+    """
+    Carga el modelo final (mismos pesos que la submission de Kaggle) y predice.
+
+    models_dir puede contener:
+      - un modelo: andescope.pt + andescope_config.json + andescope_norm.npz, o
+      - un ensamble: andescope_ensemble.json -> {"members": ["m_clim", "m_gfs", ...], "smooth": [...]}
+        donde cada miembro es una subcarpeta con su propio modelo (su base, normalización y ventanas).
+        Se promedian las salidas físicas de los miembros y luego se aplica el suavizado temporal.
+    """
 
     def __init__(self, models_dir, static, device=None):
         models_dir = Path(models_dir)
-        self.cfg = json.loads((models_dir / "andescope_config.json").read_text(encoding="utf-8"))
-        self.norm = Norm.load(models_dir / "andescope_norm.npz")
         self.static = static
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
-        states = torch.load(models_dir / "andescope.pt", map_location=self.device, weights_only=True)
-        self.models = []
-        for sd in states["members"]:
-            m = build_model(self.cfg, static).to(self.device)
-            m.load_state_dict(sd)
-            m.eval()
-            self.models.append(m)
+        ens = models_dir / "andescope_ensemble.json"
+        spec = json.loads(ens.read_text(encoding="utf-8")) if ens.exists() else None
+        dirs = [models_dir / m for m in spec["members"]] if spec else [models_dir]
+        self.parts = []
+        for d in dirs:
+            cfg = json.loads((d / "andescope_config.json").read_text(encoding="utf-8"))
+            norm = Norm.load(d / "andescope_norm.npz")
+            states = torch.load(d / "andescope.pt", map_location=self.device, weights_only=True)
+            nets = []
+            for sd in states["members"]:
+                m = build_model(cfg, static).to(self.device)
+                m.load_state_dict(sd)
+                m.eval()
+                nets.append(m)
+            self.parts.append((cfg, norm, nets))
+        self.smooth = spec["smooth"] if spec else self.parts[0][0].get("smooth", 0)
+        self.cfg = spec if spec else self.parts[0][0]
+        if spec:
+            self.cfg = {**spec, "member_configs": {m: p[0] for m, p in zip(spec["members"], self.parts)}}
 
     @property
-    def lags(self):
-        return tuple(self.cfg["lags"])
+    def models(self):
+        return [m for _, _, nets in self.parts for m in nets]
+
+    def predict_raw(self, X: np.ndarray, t) -> np.ndarray:
+        """Promedio de los miembros, sin suavizado temporal."""
+        acc = 0
+        for cfg, norm, nets in self.parts:
+            lags = tuple(cfg["lags"])
+            W = windows(X, t, lags)
+            acc = acc + predict_members(nets, norm, W, t, self.device, base=norm.base(W, lags, self.static))
+        return acc / len(self.parts)
 
     def predict(self, X: np.ndarray, t) -> np.ndarray:
         """X: (N, 17, 13, 4) GFS horario consecutivo, físico. Devuelve (N, 70, 35, 4) físico, fila 0 = sur."""
-        W = windows(X, t, self.lags)
-        return predict_members(self.models, self.norm, W, t, self.device)
+        return temporal_smooth(self.predict_raw(X, t), t, self.smooth)

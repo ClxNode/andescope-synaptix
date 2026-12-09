@@ -41,6 +41,7 @@ def main():
     ap.add_argument("--var_w", type=float, nargs=4, default=DEFAULT_CFG["var_w"])
     ap.add_argument("--use_last", action="store_true", help="evalúa la última época (como el modelo final)")
     ap.add_argument("--noise", type=float, default=0.0)
+    ap.add_argument("--target", default="clim", choices=["clim", "gfs", "hybrid"])
     ap.add_argument("--seeds", type=int, nargs="+", default=[0])
     a = ap.parse_args()
     cfg = {k: getattr(a, k) for k in DEFAULT_CFG}
@@ -50,7 +51,7 @@ def main():
     X, Y, t = tr["X"], tr["Y"], tr["times"].astype(str)
     val = (t >= a.val_start) & (t < a.val_end)
     trn = t < a.val_start
-    norm = Norm.fit(X[trn], Y[trn], t[trn])
+    norm = Norm.fit(X[trn], Y[trn], t[trn], mode=a.target, st=st)
     clim_rmse = np.sqrt(((climatology(Y[trn], t[trn])[hour_of(t[val])] - Y[val]) ** 2).mean(axis=(0, 1, 2)))
     W = windows(X, t, cfg["lags"])
     dev = "cuda" if torch.cuda.is_available() else "cpu"
@@ -62,7 +63,12 @@ def main():
                                      W_val=W[val], Y_val=Y[val], t_val=t[val], clim_rmse_val=clim_rmse,
                                      keep_best=not a.use_last)
         models.append(m)
-    sc, pv = score(predict_members(models, norm, W[val], t[val], dev), Y[val], clim_rmse)
+    sc, pv = score(predict_members(models, norm, W[val], t[val], dev, base=norm.base(W[val], cfg["lags"], st)),
+                   Y[val], clim_rmse)
+    from andescope.core import temporal_smooth
+    Pv = predict_members(models, norm, W[val], t[val], dev, base=norm.base(W[val], cfg["lags"], st))
+    for w_ in (0.15, 0.25, 0.33):
+        print(f"    suavizado temporal w={w_}: {score(temporal_smooth(Pv, t[val], w_), Y[val], clim_rmse)[0]:.4f}")
     ratio = dict(zip(pv, (np.array(list(pv.values())) / clim_rmse).round(4).tolist()))
     print(f"\n>>> {a.name}: score val (ensamble {len(models)}) = {sc:.4f} · RMSE {pv} · RMSE/clim {ratio}")
 

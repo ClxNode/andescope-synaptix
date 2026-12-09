@@ -10,7 +10,7 @@ import torch.nn.functional as F
 from .core import Norm, build_model, doy_of, hour_of, predict_members, score
 
 DEFAULT_CFG = dict(lags=[-2, -1, 0], enc_w=64, base=48, emb=8,
-                   use_doy=False, epochs=30, bs=32, lr=2e-3, wd=1e-4, loss="mse", var_w=[1, 1, 1, 1], noise=0.0)
+                   use_doy=False, epochs=30, bs=32, lr=2e-3, wd=1e-4, loss="mse", var_w=[1, 1, 1, 1], noise=0.0, target="clim")
 
 
 def set_seed(seed):
@@ -32,6 +32,9 @@ def train_one(cfg, st, W, Y, t, norm: Norm, seed=0, device="cuda",
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=cfg["lr"], total_steps=steps)
 
     clim = torch.tensor(norm.clim, device=device)
+    Bn = norm.base(W, cfg["lags"], st)
+    Bt = torch.tensor(Bn, device=device) if Bn is not None else None
+    B_val = norm.base(W_val, cfg["lags"], st) if W_val is not None else None
     asd = torch.tensor(norm.anom_sd, device=device)
     vw = torch.tensor(cfg["var_w"], dtype=torch.float32, device=device)
     Wn = torch.tensor((W - norm.mu_x) / norm.sd_x, dtype=torch.float32, device=device)
@@ -48,7 +51,7 @@ def train_one(cfg, st, W, Y, t, norm: Norm, seed=0, device="cuda",
         for s in range(0, len(W), cfg["bs"]):
             b = perm[s:s + cfg["bs"]]
             h = H[b]
-            y = (Yt[b] - clim[h]) / asd
+            y = (Yt[b] - clim[h] - (Bt[b] if Bt is not None else 0)) / asd
             xb = Wn[b]
             if cfg.get("noise", 0) > 0:      # aumento: ruido gaussiano en el GFS normalizado
                 xb = xb + cfg["noise"] * torch.randn_like(xb)
@@ -62,7 +65,7 @@ def train_one(cfg, st, W, Y, t, norm: Norm, seed=0, device="cuda",
             tot += loss.item() * len(b)
         msg = f"seed {seed} · época {ep + 1:02d} · loss {tot / len(W):.4f}"
         if W_val is not None:
-            sc, pv = score(predict_members([model], norm, W_val, t_val, device), Y_val, clim_rmse_val)
+            sc, pv = score(predict_members([model], norm, W_val, t_val, device, base=B_val), Y_val, clim_rmse_val)
             hist.append(sc)
             if sc > best:
                 best, best_state = sc, {k: v.detach().clone() for k, v in model.state_dict().items()}
