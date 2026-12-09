@@ -12,7 +12,7 @@ sola celda un valle a 2 500 m y un nevado de 6 000 m.
 
 > El modelo del producto es **exactamente el mismo** que generó nuestra submission final de Kaggle (LB público **0.49926**, submission 10): el ensamble definido en `models/andescope_ensemble.json` (`models/m_gfs_big/` + `models/m_gfs/` + `models/m_gfs_xl/` + `models/m_gfs_xl2/`, 32 redes).
 
-- **Video pitch:** [pegar link]
+- **Video pitch:** [https://www.youtube.com/watch?v=nwKgjLTQKz4]
 - **Integrantes:** Juan Vidal Berrocal Ccapcha, Cesar Rodrigo Milla Gomez, Kevin Esty Carvallo Neciosup, Mathias Dylan Henry Quispe Charres
 - **Reporte del producto:** [`REPORTE_PRODUCTO.md`](REPORTE_PRODUCTO.md) · **Resultados del modelo:** [`reports/results.md`](reports/results.md)
 
