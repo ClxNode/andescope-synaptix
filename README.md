@@ -10,7 +10,7 @@ Cordillera Blanca y el Callejón de Huaylas (Áncash). Con esos mapas, un agricu
 concretas** bajarán de un umbral de frío en las próximas 48 horas, algo que el GFS no distingue porque promedia en una
 sola celda un valle a 2 500 m y un nevado de 6 000 m.
 
-> El modelo del producto es **exactamente el mismo** que generó nuestra submission de Kaggle: `models/andescope.pt`.
+> El modelo del producto es **exactamente el mismo** que generó nuestra submission final de Kaggle (LB público **0.49777**): el ensamble definido en `models/andescope_ensemble.json` (`models/m_gfs_big/` + `models/m_gfs/`).
 
 - **Video pitch:** [pegar link]
 - **Integrantes:** Juan Vidal Berrocal Ccapcha, Cesar Rodrigo Milla Gomez, Kevin Esty Carvallo Neciosup, Mathias Dylan Henry Quispe Charres

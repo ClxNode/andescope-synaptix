@@ -73,8 +73,8 @@ requiere una simulación WRF equivalente.
 ```
 Open-Meteo GFS 0.25° (app/gfs_forecast.py, caché 3 h)
    → X (48 h, 17, 13, 4)
-   → andescope.core.Predictor: mismas ventanas, normalización y climatología del entrenamiento
-                               (models/andescope_norm.npz) + mismos pesos (models/andescope.pt)
+   → andescope.core.Predictor (models/andescope_ensemble.json): mismas ventanas, normalización y base del entrenamiento
+                               (m_gfs_big/ y m_gfs/: andescope_norm.npz + andescope.pt, 20 redes) + suavizado 3 h
    → Y (48 h, 70, 35, 4): RH, T, U, V a ~3 km
    → FastAPI: mapas por hora, series por punto, mínimas del periodo, alertas por umbral
    → React + Leaflet: panel, mapa, comparación, consulta localizada, alertas
