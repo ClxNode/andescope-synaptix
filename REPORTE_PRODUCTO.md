@@ -12,19 +12,32 @@
 archivo lo usan el notebook de Kaggle y el producto.
 
 1. **Codificador en la grilla GFS (17×13):** procesa una ventana temporal de horas consecutivas del GFS (RH, T, U, V
-   normalizados) más la hora del día (seno/coseno).
+   normalizados, de t−2 a t+2) más la hora del día (seno/coseno).
 2. **Remuestreo físico a 3 km:** con `grid_sample` y las coordenadas reales de ambas grillas (no con un upsampling
    ciego), así cada celda de 3 km lee los rasgos del lugar geográfico que le corresponde.
 3. **U-Net sobre la grilla de 3 km (70×35):** combina esos rasgos con el relieve oficial (DEM, pendientes en x/y, módulo
    de la pendiente, relieve local respecto de 3×3 y 9×9 celdas, latitud y longitud) y un mapa estático aprendido.
-4. **Salida:** la anomalía respecto de la climatología horaria del WRF, normalizada por variable. Se re-escala a
-   unidades físicas.
+4. **Salida:** la diferencia respecto de una base física: el GFS de esa hora interpolado a 3 km más la corrección
+   media GFS→WRF por hora y píxel, aprendida en el train. Se re-escala a unidades físicas y se aplica un suavizado
+   temporal de 3 horas.
 
 **Pérdida:** MSE sobre la anomalía normalizada por variable, que equivale aproximadamente a optimizar cada término
 RMSE/RMSE_clim de la métrica. **Validación:** corte temporal (entrena ≤ 15 jun 2024, valida 16–30 jun 2024), nunca
-split aleatorio. El modelo final es un ensamble de varias semillas reentrenado con todo el train.
+split aleatorio. Además se usó una validación "estacional" (entrena ≤ mayo, valida junio) para elegir la base. El
+modelo final es un ensamble de 20 redes reentrenado con todo el train durante 20 épocas.
 
-<!-- MODEL_TABLE -->
+| | |
+|---|---|
+| Arquitectura | AndesUNet: codificador CNN en la grilla GFS + `grid_sample` geográfico + U-Net 70×35 con relieve; ensamble de 2 familias (grande y estándar), 20 redes |
+| Parámetros / tamaño de los pesos | 1.34 M (estándar) y 2.44 M (grande) por red · ~150 MB en total en `models/` (solo pesos) |
+| Score en el leaderboard público | **0.49655** (v8); la evolución completa está en `reports/results.md` |
+| Score en tu validación local | 0.3607 (una red base GFS, última época) frente a 0.3377 del starter oficial con la misma validación |
+| Tiempo de inferencia (24 horas de pronóstico) y hardware | < 1 s en una RTX 3060 Laptop (las 792 h del test en ~10 s) |
+
+**Decisión clave:** el test (jul–ago) es de otra estación que el train (feb–jun). En lugar de predecir la anomalía
+respecto de una climatología de otros meses, ANDESCOPE parte del **GFS del mismo instante interpolado a 3 km más una
+corrección aprendida por hora y píxel**, y la red predice el resto. Eso subió el leaderboard de 0.472 a 0.493. Luego,
+un suavizado temporal de 3 h y un ensamble de redes de distinto tamaño lo llevaron a 0.4966.
 
 ## 2. ¿Para quién es y qué problema le resuelve?
 

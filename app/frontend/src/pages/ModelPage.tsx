@@ -27,9 +27,9 @@ export default function ModelPage() {
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label="Score validación local" value={val.score.toFixed(4)} tone="cold" hint={val.split} />
-            <Stat label="Baseline starter (misma validación)" value={ev.baselines?.starter_cnn?.toFixed(4) ?? '—'} hint="CNN chica del notebook oficial" />
+            <Stat label="Baseline starter (misma validación)" value={ev.baselines?.starter_cnn?.toFixed(4) ?? '—'} hint="CNN del notebook oficial · val. local" />
             <Stat label="Leaderboard público" value={ev.leaderboard?.public ?? 'pendiente'} hint="Kaggle · hackathon-ia-pucp-2026" />
-            <Stat label="Tamaño del modelo" value={cfg ? `${(ev.n_params / 1e6).toFixed(2)} M` : '—'} hint={`${ev.ensemble_members ?? 1} redes en ensamble`} />
+            <Stat label="Tamaño del modelo" value={ev.n_params ? `${(ev.n_params / 1e6).toFixed(2)} M` : "—"} hint={`${ev.ensemble_members ?? 1} redes en ensamble`} />
           </div>
           <Card title="Error por variable (validación)" subtitle="RMSE del modelo frente al RMSE de la climatología horaria">
             <table className="w-full text-sm">
@@ -50,6 +50,28 @@ export default function ModelPage() {
             </table>
           </Card>
         </>
+      )}
+      {ev.submissions && (
+        <Card title="Historial en Kaggle" subtitle="Leaderboard público · competencia hackathon-ia-pucp-2026">
+          <div className="space-y-1.5">
+            {ev.submissions.map((s: any) => {
+              const max = Math.max(...ev.submissions.map((x: any) => x.public_lb))
+              const min = 0.45
+              return (
+                <div key={s.n} className="grid grid-cols-[28px_1fr_70px] items-center gap-3 text-xs">
+                  <span className="font-mono text-slate-500">v{s.n}</span>
+                  <div className="relative h-6 rounded bg-navy-950/70">
+                    <div className={`absolute inset-y-0 left-0 rounded ${s.public_lb === max ? 'bg-sky-500/70' : 'bg-sky-500/25'}`}
+                      style={{ width: `${(100 * (s.public_lb - min)) / (0.55 - min)}%` }} />
+                    <span className="relative z-10 px-2 leading-6 text-slate-200">{s.modelo}</span>
+                  </div>
+                  <span className={`text-right font-mono ${s.public_lb === max ? 'text-sky-300' : 'text-slate-300'}`}>{s.public_lb.toFixed(5)}</span>
+                </div>
+              )
+            })}
+          </div>
+          <p className="mt-2 text-[11px] text-slate-500">La base GFS + relieve (v3 en adelante) fue el cambio clave: el test es de julio y agosto, otra estación que el entrenamiento.</p>
+        </Card>
       )}
       {ev.experiments && (
         <Card title="Experimentos registrados" subtitle="reports/experiments.csv · misma validación temporal (16–30 jun 2024)">

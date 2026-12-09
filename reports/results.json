@@ -1,53 +1,91 @@
 {
   "validation": {
     "split": "train ≤ 15 jun 2024 · val 16–30 jun 2024",
-    "score": 0.3487,
+    "score": 0.302,
     "rmse": {
-      "RH": 9.0953,
-      "T": 0.9901,
-      "U": 1.7073,
-      "V": 1.6104
+      "RH": 10.13379955291748,
+      "T": 1.0154000520706177,
+      "U": 1.8378000259399414,
+      "V": 1.719099998474121
     },
     "clim_rmse": {
-      "RH": 17.1766,
-      "T": 2.0097,
-      "U": 2.2607,
-      "V": 1.9455
+      "RH": 17.176599502563477,
+      "T": 2.009700059890747,
+      "U": 2.260699987411499,
+      "V": 1.9455000162124634
     },
-    "members": 1,
-    "nota": "score de la mejor época de una red (seed 0) en validación"
+    "members": "1 red por familia",
+    "epoca": "última",
+    "por_familia": {
+      "m_gfs_big": 0.2989,
+      "m_gfs": 0.2982
+    }
   },
-  "n_params": 1338804,
-  "ensemble_members": 3,
+  "n_params": 2432244,
+  "ensemble_members": 2,
   "config": {
-    "lags": [
-      -2,
-      -1,
-      0,
-      1,
-      2
-    ],
-    "enc_w": 64,
-    "base": 48,
-    "emb": 8,
-    "use_doy": false,
-    "epochs": 30,
-    "bs": 32,
-    "lr": 0.002,
-    "wd": 0.0001,
-    "loss": "mse",
-    "var_w": [
-      1,
-      1,
-      1,
-      1
-    ]
+    "families": {
+      "m_gfs_big": {
+        "lags": [
+          -2,
+          -1,
+          0,
+          1,
+          2
+        ],
+        "enc_w": 96,
+        "base": 64,
+        "emb": 8,
+        "use_doy": false,
+        "epochs": 2,
+        "bs": 32,
+        "lr": 0.002,
+        "wd": 0.0001,
+        "loss": "mse",
+        "var_w": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "noise": 0.0,
+        "target": "gfs"
+      },
+      "m_gfs": {
+        "lags": [
+          -2,
+          -1,
+          0,
+          1,
+          2
+        ],
+        "enc_w": 64,
+        "base": 48,
+        "emb": 8,
+        "use_doy": false,
+        "epochs": 2,
+        "bs": 32,
+        "lr": 0.002,
+        "wd": 0.0001,
+        "loss": "mse",
+        "var_w": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "noise": 0.0,
+        "target": "gfs"
+      }
+    },
+    "smooth": 0.33
   },
-  "test_inference_seconds": 2.0,
+  "test_inference_seconds": 1.54,
   "device": "cuda",
   "leaderboard": {
-    "public": 0.47229,
-    "submission": "submission_1_andescope_l5_ens3.csv",
+    "public": 0.49655,
+    "submission": "v8",
+    "first_place_public_seen": 0.53397,
     "date": "2026-12-08"
   },
   "baselines": {
@@ -57,18 +95,81 @@
   },
   "submissions": [
     {
-      "archivo": "submission_1_andescope_l5_ens3.csv",
-      "modelo": "AndesUNet lags t-2..t+2, ensamble 3",
-      "val": 0.3487,
-      "public_lb": 0.47229,
-      "en_producto": true
+      "n": 1,
+      "modelo": "base clim · t±2 · 3 redes",
+      "public_lb": 0.47229
     },
     {
-      "archivo": "submission_2_andescope_l7_ens5.csv",
-      "modelo": "AndesUNet lags t-3..t+3, ensamble 5",
-      "val": 0.3537,
-      "public_lb": 0.46846,
-      "en_producto": false
+      "n": 2,
+      "modelo": "base clim · t±3 · 5 redes",
+      "public_lb": 0.46846
+    },
+    {
+      "n": 3,
+      "modelo": "base GFS · suavizado 3h · 5 redes",
+      "public_lb": 0.49261
+    },
+    {
+      "n": 4,
+      "modelo": "híbrido · suavizado 3h · 5 redes",
+      "public_lb": 0.49071
+    },
+    {
+      "n": 5,
+      "modelo": "clim+GFS+híbrido · suavizado por variable · 13 redes",
+      "public_lb": 0.4917
+    },
+    {
+      "n": 6,
+      "modelo": "base GFS · suavizado por variable · 5 redes",
+      "public_lb": 0.49003
+    },
+    {
+      "n": 7,
+      "modelo": "GFS grande · suavizado 3h · 5 redes",
+      "public_lb": 0.49374
+    },
+    {
+      "n": 8,
+      "modelo": "GFS grande 5 + estándar 5 · suavizado 3h",
+      "public_lb": 0.49655
+    }
+  ],
+  "experiments": [
+    {
+      "name": "starter (oficial)",
+      "score": 0.3377,
+      "desc": "CNN del notebook oficial, mejor época"
+    },
+    {
+      "name": "clim_std",
+      "score": 0.3436,
+      "desc": "base climatología, 20 épocas, última época"
+    },
+    {
+      "name": "gfs_std",
+      "score": 0.3511,
+      "desc": "base GFS + relieve, 20 épocas, última época"
+    },
+    {
+      "name": "clim_jun",
+      "score": 0.3361,
+      "desc": "base climatología, valida junio completo (cambio de estación)"
+    },
+    {
+      "name": "gfs_jun",
+      "score": 0.3567,
+      "desc": "base GFS, valida junio completo (cambio de estación)"
+    },
+    {
+      "name": "g_l5_big",
+      "score": 0.3619,
+      "desc": "base GFS, red grande (enc 96 / base 64)"
+    },
+    {
+      "name": "g_l5_big + suavizado",
+      "score": 0.3715,
+      "desc": "+ suavizado temporal 3 h"
     }
   ]
 }

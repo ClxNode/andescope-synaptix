@@ -20,7 +20,16 @@ sola celda un valle a 2 500 m y un nevado de 6 000 m.
 
 ## Resultados del modelo
 
-<!-- RESULTS_TABLE -->
+| Modelo | Validación local | Leaderboard público |
+|---|---|---|
+| Climatología horaria | 0.0000 | 0.0 (por definición) |
+| Starter oficial (CNN chica) | 0.3377 | ≈0.40 (referencia del kickoff) |
+| ANDESCOPE v1 · base climatología | 0.3487 | 0.47229 |
+| ANDESCOPE v3 · base GFS + relieve + suavizado temporal | 0.3607 | 0.49261 |
+| ANDESCOPE v8 · ensamble GFS grande + estándar | — | **0.49655** |
+| **ANDESCOPE final (notebook) · 10 redes grandes + 10 estándar** | ver `reports/results.json` | ver `reports/results.md` |
+
+Historial completo, aprendizajes y experimentos: [`reports/results.md`](reports/results.md).
 
 Métrica oficial: `score = 1 − mean_v(RMSE_v / RMSE_climatología_v)` sobre RH, T, U, V. **Mayor es mejor.**
 Validación local: corte temporal (entrena hasta el 15 jun 2024, valida 16–30 jun 2024), nunca split aleatorio.
@@ -36,11 +45,13 @@ Validación local: corte temporal (entrena hasta el 15 jun 2024, valida 16–30 
 ├── train/
 │   ├── submission_notebook.ipynb ← notebook reproducible: data oficial → modelo → submission.csv + pesos
 │   ├── experiments.py            ← experimentos de validación (registro en reports/experiments.csv)
+│   ├── tune_postprocess.py       ← ajuste del suavizado temporal en validación
+│   ├── make_submission.py        ← submission.csv desde models/ con el Predictor del producto
 │   └── starter_notebook.ipynb    ← starter oficial (baseline, sin cambios)
 ├── models/
-│   ├── andescope.pt              ← pesos del modelo final (solo state_dict, ensamble)
-│   ├── andescope_norm.npz        ← normalización y climatología usadas en el entrenamiento
-│   └── andescope_config.json     ← hiperparámetros / arquitectura
+│   ├── andescope_ensemble.json   ← qué familias se promedian y el suavizado temporal
+│   ├── m_gfs_big/                ← AndesUNet grande · base GFS (andescope.pt, _norm.npz, _config.json)
+│   └── m_gfs/                    ← AndesUNet estándar · base GFS
 ├── app/
 │   ├── gfs_forecast.py           ← GFS actual de Open-Meteo en el formato de la competencia (oficial)
 │   ├── ejemplo_producto.py       ← ejemplo oficial, ahora con nuestro modelo
@@ -92,9 +103,16 @@ Variables: `RH` (%), `T` (K), `U`, `V` (m/s). GFS: fila 0 = norte. WRF/DEM: fila
 jupyter nbconvert --to notebook --execute --inplace train/submission_notebook.ipynb
 ```
 
-El notebook (semillas fijas, rutas relativas, salidas guardadas) valida con el corte temporal, reentrena el ensamble
-sobre todo el train, escribe `train/submission.csv` y guarda `models/andescope.pt`, `andescope_norm.npz`,
-`andescope_config.json` y `reports/results.json`. También corre en Kaggle/Colab (ver la primera celda).
+El notebook (semillas fijas, rutas relativas, salidas guardadas) valida con el corte temporal, reentrena las familias
+del ensamble sobre todo el train, guarda los pesos en `models/` y genera `train/submission.csv` **con el mismo
+`Predictor` que usa el producto**. También corre en Kaggle/Colab (la primera celda clona el repositorio si hace falta).
+Tiempo aproximado: ~50 min en una RTX 3060 Laptop (20 redes). Con `QUICK=1` corre una versión corta para probar el flujo.
+
+Para regenerar la submission desde los pesos ya entrenados (sin reentrenar):
+
+```bash
+python train/make_submission.py --out submission.csv
+```
 
 Experimentos individuales:
 

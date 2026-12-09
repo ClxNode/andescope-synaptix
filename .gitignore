@@ -28,3 +28,4 @@ node_modules/
 app/frontend/dist/
 !reports/*.csv
 !models/*.npz
+reports/*.npy
