@@ -11,3 +11,7 @@ ipykernel==7.4.0
 fastapi==0.165.2
 uvicorn[standard]==0.56.0
 pydantic==2.14.4
+scipy==1.18.1
+scikit-learn==1.9.1
+joblib==1.6.0
+threadpoolctl==3.8.0

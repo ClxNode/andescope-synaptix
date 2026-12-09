@@ -18,7 +18,9 @@ split aleatorio.
 | 7 | AndesUNet **grande** · base GFS · suavizado 3 h · 5 redes | 0.3747 | **0.49374** |
 | 8 | Grande (5) + estándar (5) · base GFS · suavizado 3 h | — | 0.49655 |
 | 9 | Notebook final: grande (10) + estándar (10) · base GFS · suavizado 3 h | 0.3833 (1 red por familia) | 0.49777 |
-| 10 | grande (10) + estándar (10) + XL 128/96 (6) + XL2 128/128 (6) · base GFS · suavizado 3 h | 0.3990 (val. estacional jun, 1 red por familia) | **0.49926** |
+| 10 | grande (10) + estándar (10) + XL 128/96 (6) + XL2 128/128 (6) · base GFS · suavizado 3 h | 0.3990 (val. estacional jun, 1 red por familia) | 0.49926 |
+| 13 | 85 % V9 + 15 % Kernel Ridge estacional (Mathias Quispe, `train/ANDESCOPE_V13.ipynb`) | — | 0.50316 |
+| 14 | 70 % V9 + 30 % (Kernel Ridge + 25 % Ridge en T y U) (Mathias Quispe, `train/ANDESCOPE_V14.ipynb`) | — | **0.50590** |
 
 "Mejor época" significa que el score se tomó en la mejor época de validación, lo que es optimista. Desde la v3 se reporta
 la **última época**, que es exactamente el estado que se entrena y se envía.

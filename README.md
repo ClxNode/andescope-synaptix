@@ -14,6 +14,7 @@ sola celda un valle a 2 500 m y un nevado de 6 000 m.
 
 - **Video pitch:** [https://www.youtube.com/watch?v=nwKgjLTQKz4]
 - **Integrantes:** Juan Vidal Berrocal Ccapcha, Cesar Rodrigo Milla Gomez, Kevin Esty Carvallo Neciosup, Mathias Dylan Henry Quispe Charres
+- **Mejor score Kaggle (LB público): 0.50590** (V14, ensamble de Mathias Quispe: 70 % V9 + 30 % Kernel Ridge / Ridge) · ver [Submissions V13 y V14](#submissions-v13-y-v14-ensambles-con-kernel-ridge)
 - **Reporte del producto:** [`REPORTE_PRODUCTO.md`](REPORTE_PRODUCTO.md) · **Resultados del modelo:** [`reports/results.md`](reports/results.md)
 
 ---
@@ -28,7 +29,9 @@ sola celda un valle a 2 500 m y un nevado de 6 000 m.
 | ANDESCOPE v3 · base GFS + relieve + suavizado temporal | 0.3607 | 0.49261 |
 | ANDESCOPE v8 · ensamble GFS grande + estándar | — | 0.49655 |
 | ANDESCOPE v9 (notebook) · 10 redes grandes + 10 estándar | 0.3833 | 0.49777 |
-| **ANDESCOPE final (v10) · v9 + 6 redes XL + 6 redes XL2** | 0.3990 (val. estacional) | **0.49926** |
+| ANDESCOPE v10 (modelo del producto) · v9 + 6 redes XL + 6 redes XL2 | 0.3990 (val. estacional) | 0.49926 |
+| V13 · 85 % V9 + 15 % Kernel Ridge (Mathias Quispe) | — | 0.50316 |
+| **V14 · 70 % V9 + 30 % (Kernel Ridge + Ridge en T y U) (Mathias Quispe)** | — | **0.50590** |
 
 Historial completo, aprendizajes y experimentos: [`reports/results.md`](reports/results.md).
 
@@ -48,6 +51,8 @@ Validación local: corte temporal (entrena hasta el 15 jun 2024, valida 16–30 
 │   ├── experiments.py            ← experimentos de validación (registro en reports/experiments.csv)
 │   ├── tune_postprocess.py       ← ajuste del suavizado temporal en validación
 │   ├── make_submission.py        ← submission.csv desde models/ con el Predictor del producto
+│   ├── ANDESCOPE_V13.ipynb       ← ensamble V13 (V9 + Kernel Ridge) · LB 0.50316
+│   ├── ANDESCOPE_V14.ipynb       ← ensamble V14 (V9 + Kernel Ridge + Ridge) · LB 0.50590
 │   ├── train_family.py           ← entrena una familia extra sobre todo el train (XL, XL2 de la v10)
 │   ├── push50_val.py             ← validación estacional (≤ mayo → junio) de familias y ensambles
 │   └── starter_notebook.ipynb    ← starter oficial (baseline, sin cambios)
@@ -68,6 +73,45 @@ Validación local: corte temporal (entrena hasta el 15 jun 2024, valida 16–30 
 
 Entrenamiento, notebook, API y ejemplo importan **el mismo** `andescope/core.py`: la normalización, las ventanas
 temporales y la arquitectura no se duplican entre entrenamiento e inferencia.
+
+## Instalar y abrir la página web en local (paso a paso)
+
+Requisitos: **Python 3.10+**, **Node.js 18+** y **Git**. No necesita GPU ni claves de API (el GFS se baja gratis de Open-Meteo, hace falta internet).
+
+1. **Clonar el repositorio**
+   ```bash
+   git clone https://github.com/ClxNode/andescope-synaptix.git
+   cd andescope-synaptix
+   ```
+2. **Crear el entorno de Python e instalar dependencias**
+   ```bash
+   python -m venv .venv
+   # Windows:  .venv\Scripts\activate      Linux/Mac:  source .venv/bin/activate
+   pip install -r requirements.txt
+   ```
+3. **Poner la data estática de Kaggle** (la app solo necesita `data/static.npz`: relieve y coordenadas)
+   ```bash
+   kaggle competitions download -c hackathon-ia-pucp-2026
+   # descomprimir hackathon-ia-pucp-2026.zip dentro de data/  →  data/static.npz
+   ```
+4. **Compilar la página (frontend)**
+   ```bash
+   cd app/frontend
+   npm install
+   npm run build
+   cd ../..
+   ```
+5. **Levantar el servidor** (desde la raíz del repositorio)
+   ```bash
+   uvicorn app.backend.main:app --port 8000
+   ```
+6. **Abrir la página:** <http://localhost:8000> · documentación de la API: <http://localhost:8000/docs>
+
+Modo desarrollo (opcional): con el backend corriendo (paso 5), en otra terminal `cd app/frontend && npm run dev` y abrir
+<http://localhost:5173>.
+
+Problemas comunes: si la página dice que falta `data/static.npz`, revisar el paso 3; si el puerto 8000 está ocupado,
+usar `--port 8001`; la primera carga tarda unos segundos porque descarga el GFS y carga las 32 redes (en CPU también funciona).
 
 ---
 
@@ -135,6 +179,20 @@ Experimentos individuales:
 ```bash
 python train/experiments.py --name unet_l5 --lags -2 -1 0 1 2
 ```
+
+### Submissions V13 y V14 (ensambles con Kernel Ridge)
+
+Notebooks de Mathias Quispe: `train/ANDESCOPE_V13.ipynb` (LB **0.50316**) y `train/ANDESCOPE_V14.ipynb` (LB **0.50590**).
+Entrenan en CPU (~30 s) un modelo Kernel Ridge (PCA 80 sobre ventanas GFS t−3/t/t+3, residuo respecto del GFS
+interpolado) y, en la V14, un Ridge lineal para T y U, y los mezclan con el CSV de la V9. Solo usan la data oficial.
+
+1. Generar la V9 con `train/submission_notebook.ipynb` y renombrar `train/submission.csv` a
+   `submission_9_notebook_gfs_big10_std10.csv` en la carpeta desde donde se corre el notebook.
+2. Poner `train.npz`, `test.npz`, `static.npz` y `sample_submission.csv` en `hackdata/` (o fijar `DATA_DIR` en la primera celda).
+3. Ejecutar el notebook: escribe `submission_v13_blend.csv` / `submission_v14.csv`.
+
+Verificado en local: la V13 regenerada coincide con el CSV enviado (diferencia máxima 2·10⁻⁵, redondeo del 5.º decimal).
+El aplicativo usa el ensamble de redes v10 (0.49926); los componentes Kernel Ridge/Ridge no están integrados en la app.
 
 ## 2 · Inferencia (mismo modelo, desde Python)
 

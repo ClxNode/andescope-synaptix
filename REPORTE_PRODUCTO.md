@@ -30,7 +30,7 @@ modelo final es un ensamble de 32 redes reentrenado con todo el train durante 20
 |---|---|
 | Arquitectura | AndesUNet: codificador CNN en la grilla GFS + `grid_sample` geográfico + U-Net 70×35 con relieve; ensamble de 4 familias (estándar, grande, XL y XL2), 32 redes |
 | Parámetros / tamaño de los pesos | 1.34 M (estándar), 2.44 M (grande), 5.24 M (XL) y 8.76 M (XL2) por red · ~470 MB en total en `models/` (solo pesos) |
-| Score en el leaderboard público | **0.49926** (modelo final, v10); la evolución completa está en `reports/results.md` |
+| Score en el leaderboard público | **0.50590** (V14: ensamble V9 + Kernel Ridge/Ridge) · modelo de redes del producto: 0.49926 (v10); la evolución completa está en `reports/results.md` |
 | Score en tu validación local | 0.3833 (v9, una red por familia, última época) frente a 0.3377 del starter oficial con la misma validación · v10: 0.3990 en la validación estacional (≤ mayo → junio) frente a 0.3898 de la v9 |
 | Tiempo de inferencia (24 horas de pronóstico) y hardware | ~1 s en una RTX 3060 Laptop (las 792 h del test en ~25 s con 32 redes) |
 

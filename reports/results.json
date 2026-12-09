@@ -135,8 +135,8 @@
   "test_inference_seconds": 24.5,
   "device": "cuda",
   "leaderboard": {
-    "public": 0.49926,
-    "submission": "v10",
+    "public": 0.5059,
+    "submission": "v14",
     "first_place_public_seen": 0.53397,
     "date": "2026-12-08"
   },
@@ -195,6 +195,16 @@
       "n": 10,
       "modelo": "GFS grande (10) + estándar (10) + XL (6) + XL2 (6) · suavizado 3h",
       "public_lb": 0.49926
+    },
+    {
+      "n": 13,
+      "modelo": "85% V9 + 15% Kernel Ridge (Mathias Quispe)",
+      "public_lb": 0.50316
+    },
+    {
+      "n": 14,
+      "modelo": "70% V9 + 30% (Kernel Ridge + Ridge en T y U) (Mathias Quispe)",
+      "public_lb": 0.5059
     }
   ],
   "experiments": [
